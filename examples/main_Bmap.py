@@ -54,11 +54,11 @@ def main():
     fi_axis = np.linspace(0, np.pi * 2 / Bmap["NSector"], n_fi_steps)
     r_axis = np.linspace(rmin, rmax, n_r_steps)
 
-    s_values = calculate_s(r_axis, 0.0, SpiralAngle_deg)
-    s_values_FitCoef = Polynomial.fit(r_axis, s_values, 5)
-
-    # 调用函数并打印结果
-    FFAG_Bfield_analytical(args.json,0,AddNumricalMap=False).UpdataConfig()
+    # Reuse the runtime phase polynomial, including its fit and coefficient
+    # representation, so the saved Taylor maps describe the same field.
+    analytical_field = FFAG_Bfield_analytical(args.json, 0, AddNumricalMap=False)
+    s_values_FitCoef = Polynomial(analytical_field.s_rad_polynomial[::-1])
+    analytical_field.UpdataConfig()
 
     Br_Taylor_matrices, Bz_Taylor_matrices, Bfi_Taylor_matrices = Generate_Bmaps_MultiProcess(expand_order, r_axis, fi_axis,
                                                                                  convex_params, s_values_FitCoef,

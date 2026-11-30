@@ -21,6 +21,7 @@ PyFFA is a Python research code for fixed-field alternating-gradient (FFAG) acce
 ## Features
 
 - Analytical scaling or isochronous FFAG fields generated from a mid-plane model and extended in three dimensions with high-order Taylor maps.
+- Selectable sigmoid or Enge magnet edges, shared by analytical field queries and Taylor-map generation.
 - Direct interpolation of single-cell three-dimensional OPERA field tables.
 - Static equilibrium orbit (SEO), tune, and Twiss-function calculations.
 - Fixed or spiral RF gaps, multiple gaps per turn, and programmable voltage, phase, and frequency curves.
@@ -151,6 +152,8 @@ python examples/main_track.py -j config_track.json -r time_2596.84_rank_0.csv
 | `Bmap.interval_1` | Relative cell-element lengths |
 | `Bmap.positive_or_negative_1` | Relative element polarities and strengths |
 | `Bmap.fringe_width_1` | Fringe-field parameters |
+| `Bmap.fringe_model` | Required edge model: `sigmoid` or `enge` |
+| `Bmap.enge_coefficients` | For `enge`, entrance and exit rows of six coefficients, ordered `c0..c5` |
 | `Bmap.SpiralAngle_deg` | Spiral angle in degrees |
 | `Bmap.k_value` | Scaling-field index |
 | `Bmap.B0_max_T`, `Bmap.R0_m` | Reference field and radius |
@@ -162,6 +165,22 @@ B(r) = B_0 \left(\frac{r}{r_0}\right)^k.
 $$
 
 For an isochronous field, the radial field is represented by a polynomial whose coefficients are determined from the requested orbital-frequency behaviour.
+
+The analytical template selects Enge edges with linear coefficients that reproduce the original sigmoid:
+
+```python
+Bmap['fringe_model'] = 'enge'
+Bmap['enge_coefficients'] = (
+    (0., 1., 0., 0., 0., 0.),  # Entrance c0..c5
+    (0., 1., 0., 0., 0., 0.),  # Exit c0..c5
+)
+```
+
+The two rows are shared by all magnets. Existing positions, polarities, strengths, and `fringe_width_1` retain their meanings; the Enge angular scale is `W0/16`. Switching to `fringe_model='sigmoid'` ignores the Enge coefficients. Existing sigmoid map directories must explicitly add `"fringe_model": "sigmoid"` to their saved `config_Bmap.json`; there is no implicit fallback for a missing model key.
+
+Regenerate maps after changing the edge model or its coefficients. Choose a separate `config['folder']` to preserve previous maps. The existing `config['expand_order']` controls off-plane terms: `M=0` retains `Bz` through `z^0` and `Br/Btheta` through `z^1`; general `M` retains powers `z^(2M)` and `z^(2M+1)`, respectively.
+
+See the [Enge configuration and verification guide](docs/enge_fringe.md) for the normalization, migration steps, generation/runtime consistency fixes, and tests that run without local map datasets.
 
 ### OPERA 3D fields
 

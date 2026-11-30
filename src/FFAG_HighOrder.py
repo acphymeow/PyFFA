@@ -7,6 +7,7 @@ import numba as nb
 from math import factorial
 from mpi4py import MPI
 from concurrent.futures import ProcessPoolExecutor
+from FFAG_Fringe import EngeFringeParameters, read_fringe_config
 
 def calculate_first_derivative(term):
     """
@@ -350,6 +351,8 @@ def shape_function_nth_derivative(x, x0, x1, W0, n, y01=(1, 1)):
 
 # 生成多个凸字形和凹字形函数
 def generate_shapes(x, convex_params):
+    if isinstance(convex_params, EngeFringeParameters):
+        return convex_params.evaluate(x, 0)[0]
     y_total = np.zeros_like(x)
     for params in convex_params:
         x0, x1, W0, y01 = params
@@ -370,6 +373,8 @@ def generate_shapes(x, convex_params):
 #     return y_total, y_total_derivatives
 
 def generate_shapes_with_derivatives(x, convex_params, n):
+    if isinstance(convex_params, EngeFringeParameters):
+        return convex_params.evaluate(x, n)
     y_total = np.zeros_like(x)
 
     # 当 n=0 时，返回原函数的值两次
@@ -488,24 +493,21 @@ def recursive_nth_derivative(a_or_coefficients, k_or_x0, n, x_vals):
 
 def Generate_F_givenR(fi_rad, convex_params, rvals, s_rad_polynomial, order=1):
     fi_shift_rad = s_rad_polynomial(rvals)
-
-    # 生成初始区间上的凹凸函数及其高阶导数
-    Bz_initial, Bz_initial_derivative = generate_shapes_with_derivatives(fi_rad, convex_params, order)
-
-    Bz_shifted = shift_function(fi_rad, Bz_initial, fi_shift_rad)
-    Bz_shifted_derivative = shift_function(fi_rad, Bz_initial_derivative, fi_shift_rad)
-
-    return Bz_shifted, Bz_shifted_derivative
+    return Generate_F(fi_rad, convex_params, fi_shift_rad, order)
 
 
 def Generate_F(fi_rad, convex_params, fi_shift_rad, order=1):
-    # 生成初始区间上的凹凸函数及其高阶导数
-    Bz_initial, Bz_initial_derivative = generate_shapes_with_derivatives(fi_rad, convex_params, order)
+    """Evaluate F(theta-s) and its derivative on a full, endpoint-inclusive cell.
 
-    Bz_shifted = shift_function(fi_rad, Bz_initial, fi_shift_rad)
-    Bz_shifted_derivative = shift_function(fi_rad, Bz_initial_derivative, fi_shift_rad)
-
-    return Bz_shifted, Bz_shifted_derivative
+    Use the continuous phase, as in FFAG_Bfield_analytical. Rolling a sampled
+    array quantizes s to grid steps and treats the duplicated cell endpoint as
+    an extra periodic sample; both effects shift the generated field.
+    """
+    if len(fi_rad) < 2 or fi_rad[-1] <= fi_rad[0]:
+        raise ValueError("fi_rad must span one full cell with both endpoints")
+    sector_period = fi_rad[-1] - fi_rad[0]
+    fi_shifted = np.mod(fi_rad - fi_shift_rad, sector_period)
+    return generate_shapes_with_derivatives(fi_shifted, convex_params, order)
 
 
 def Generate_ScaleR(r_min, r_max, r_step, Bz_max, r_Bzmax, k, order=0):
@@ -1074,6 +1076,7 @@ def Generate_Bmaps_MultiProcess(MaxOrder, r_axis, fi_axis_rad, convex_paras, s_v
 
 
 def BmapParams_to_ConvexParams(Bmap):
+    fringe_model, enge_coefficients = read_fringe_config(Bmap)
     intervals = Bmap['interval_1']
     polarities = Bmap['positive_or_negative_1']
     fringe_widths = Bmap['fringe_width_1']
@@ -1108,6 +1111,8 @@ def BmapParams_to_ConvexParams(Bmap):
         # 更新下一个扇区的起始角度
         start_angle = end_angle
 
+    if fringe_model == "enge":
+        return EngeFringeParameters(convex_params, enge_coefficients)
     return convex_params
 
 

@@ -12,6 +12,7 @@ from FFAG_Utils import FFAG_GeometryCalc, emap_kernel
 import json
 import numba as nb
 from FFAG_MathTools import fast_mod_njit
+from FFAG_Fringe import read_fringe_config, enge_profile_01, enge_bfields_njit
 
 
 class FFAG_Field:
@@ -671,6 +672,7 @@ class FFAG_Bfield_analytical:
 
         self.field_type = "analytical"
         Bmap = config_data["Bmap"]
+        self.fringe_model, self.enge_coefficients = read_fringe_config(Bmap)
         rmin_max_step_m = Bmap["rmin_max_step_m"]
         SpiralAngle_deg = Bmap["SpiralAngle_deg"]
         self.Nsectors = Bmap["NSector"]
@@ -705,7 +707,9 @@ class FFAG_Bfield_analytical:
 
         # ---------------------------------------------------- 保存网格
         self.r_axis, self.fi_axis = r_axis, fi_axis
-        self.r_min, self.r_max, self.r_step = rmin, rmax, rstep
+        self.r_min, self.r_max = rmin, rmax
+        # The generated linspace can differ slightly from the nominal step.
+        self.r_step = r_axis[1] - r_axis[0]
         self.fi_min, self.fi_max = fi_axis[0], fi_axis[-1]
         self.fi_step = fi_axis[1] - fi_axis[0]
         self.r_size, self.fi_size = len(r_axis), len(fi_axis)
@@ -834,7 +838,10 @@ class FFAG_Bfield_analytical:
         # fi_shift = np.mod(fi - spiral_azimuth, 2 * np.pi/self.Nsectors)
         fi_shift = fast_mod_njit(fi - spiral_azimuth, 2 * np.pi / self.Nsectors)
 
-        B0F, _ = GetB0F_nth_derivative(fi_shift, self.convex_params, 0)
+        if self.fringe_model == "enge":
+            B0F, _ = enge_profile_01(fi_shift, self.convex_params, self.enge_coefficients)
+        else:
+            B0F, _ = GetB0F_nth_derivative(fi_shift, self.convex_params, 0)
         Bz = B0rAmplitude * B0F
 
         if SearchMod:
@@ -856,6 +863,12 @@ class FFAG_Bfield_analytical:
         返回：
             tuple: (Bz, Br, Bfi)
         """
+        if self.fringe_model == "enge":
+            enge_bfields_njit(r, fi, z, Inj_flag, Survive_flag, Bz, Br, Bfi,
+                             self.s_rad_polynomial, self.s_rad_polynomial_prime,
+                             self.B0, self.k_value, self.Nsectors, self.convex_params,
+                             self.enge_coefficients)
+            return
         GetBfields_Njit(r, fi, z, Inj_flag, Survive_flag,
                         Bz, Br, Bfi,
                         self.s_rad_polynomial, self.s_rad_polynomial_prime,

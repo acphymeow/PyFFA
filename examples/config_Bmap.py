@@ -31,6 +31,12 @@ Bmap['interval_1'] = (5.625/22.5, 5.9083/22.5, 2.38755/22.5, 2.95415/22.5, 5.625
 # Bmap['positive_or_negative_1'] = (0, 1.0, 0, -0.465074, 0)  # unit: 1
 Bmap['positive_or_negative_1'] = (0, 1.0, 0, -0.465074, 0)  # unit: 1
 Bmap['fringe_width_1'] = (0, 1.17, 0, 1.17, 0)  # unit: 1
+Bmap['fringe_model'] = 'enge'  # 'sigmoid' 或 'enge'
+# 两行分别为入口/出口 c0..c5，所有磁铁共用；eta=角度偏移/(W0/16)。
+# W0仍由fringe_width_1决定，磁铁位置、极性和幅度继续使用原参数。
+# 以下线性系数与原sigmoid等价；拟合实际磁场时再修改高阶系数。
+Bmap['enge_coefficients'] = ((0., 1., 0., 0., 0., 0.),
+                             (0., 1., 0., 0., 0., 0.))
 Bmap['SpiralAngle_deg'] = 49.973388
 
 Bmap['orbital_freq_MHz'] = 4.5  # unit: MHz, Type为等时'ISOCHRONOUS'时起效
