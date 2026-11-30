@@ -28,11 +28,22 @@ track['solver_type'] = 1  # 0--->RK4, 单步4阶精度但不保辛; 1--->Boris, 
 # SC参数
 SC = dict()
 SC['enable_SC'] = False  # True False 是否加空间电荷效应
+SC['enable_LSC'] = True  # SC_type=1: False keeps transverse SC only.
 SC['SC_type'] = 2
 # SC_type=0: 直角坐标系网格+FFT(3d, 适用于小束团)
 # SC_type=1: 柱坐标系网格+FFT(2.5d, 适用于长束团)
 SC['grid_size_rfz'] = [128, 128, 128, 10]  # 网格尺寸, 直角坐标系为x y z, 柱坐标系为r z phi
 SC['step'] = 20  # 多少步更新一次SC电场
+# SC_type=1: 'largest_gap_h1' is the default; 'density_bins' keeps the original method.
+SC['slice_method'] = 'largest_gap_h1'
+SC['halo_slices'] = 4  # Per side: 128 total slices -> 4 + 120 + 4.
+SC['core_fraction'] = 0.995
+SC['occupied_buckets'] = 1  # Occupied bunch count, not the added RF harmonic order.
+SC['histogram_bins'] = 2048
+SC['smooth_sigma_bins'] = 1.5
+SC['gap_density_fraction'] = 0.03  # Used by density_bins only.
+SC['minimum_gap_bins'] = 4  # Used by density_bins only.
+
 
 ###############################################################################
 # 磁场 高阶非线性项 磁场谐波误差

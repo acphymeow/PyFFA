@@ -246,11 +246,12 @@ def DistributeChargeSBS_Njit(
     z_slices, x_slices, count_slices,
     q_macro, BunchLength,
     xmin, xmax, zmin, zmax,
-    nx, nz, ns
+    nx, nz, ns, slice_widths=None
 ):
     """
     Slice-By-Slice 2D 沉积：对每个 slice k，把 (x,z) 粒子沉积到 rho_3d[k, :, :]
-    归一：q = q_macro / BunchLength / (dx*dz)
+    Normalize each slice by its physical length and transverse cell area.
+    Explicit slice_widths supports the density-bin core and coarse halo grid.
     """
     rho_3d = np.zeros((ns, nz, nx), np.float32)
 
@@ -265,6 +266,8 @@ def DistributeChargeSBS_Njit(
     q = (q_macro / BunchLength * ns) * (1.0 / (dx * dz))  # 面密度归一
 
     for s in range(ns):
+        if slice_widths is not None:
+            q = q_macro / slice_widths[s] * inv_dx * inv_dz
         cnt = count_slices[s]
         if cnt <= 0:
             continue
@@ -571,6 +574,29 @@ def ComputeSliceBoundsAndCoordsSBS_merged_s(coords_r, coords_z, coords_s_cont, c
         counts[islice] += 1
 
     return coords_x[:N], r2d, z2d, x2d, counts, slice_indices[:N], sum_x, sum_z, sum_x2, sum_z2
+
+
+@njit()
+def ComputeSliceBoundsAndCoordsSBS_edges(coords_r, coords_z, coords_s_cont, coords_x,
+                                       slice_edges, r2d, z2d, x2d, slice_indices):
+    """Assign every particle to a nonuniform longitudinal cell without moving it."""
+    n = len(coords_r)
+    segments = len(slice_edges) - 1
+    counts = np.zeros(segments, dtype=np.int32)
+    sum_x, sum_z, sum_x2, sum_z2 = 0.0, 0.0, 0.0, 0.0
+    for i in range(n):
+        x, z = coords_x[i], coords_z[i]
+        sum_x += x
+        sum_z += z
+        sum_x2 += x * x
+        sum_z2 += z * z
+        s = np.searchsorted(slice_edges, coords_s_cont[i], side='right') - 1
+        s = min(max(s, 0), segments - 1)
+        slice_indices[i] = s
+        pos = counts[s]
+        r2d[s, pos], z2d[s, pos], x2d[s, pos] = coords_r[i], z, x
+        counts[s] += 1
+    return coords_x[:n], r2d, z2d, x2d, counts, slice_indices[:n], sum_x, sum_z, sum_x2, sum_z2
 
 
 @njit()
@@ -1517,3 +1543,207 @@ def build_seo_s_matrix(seo_phi_axis, seo_r_matrix, seo_pr0_geom_matrix):
 
 if __name__ == '__main__':
     pass
+
+
+# Longitudinal grid construction shared by the production SC solvers.
+DEFAULT_LONGITUDINAL_GRID = {
+    'method': 'largest_gap_h1',
+    'halo_slices_per_side': 4,
+    'occupied_buckets': 1,
+    'histogram_bins': 2048,
+    'retain_fraction': 0.995,
+    'smooth_sigma_bins': 1.5,
+    'gap_density_fraction': 0.03,
+    'minimum_gap_bins': 4,
+}
+
+
+def smooth_counts(counts, sigma, periodic):
+    """Use the same finite Gaussian kernel as the offline geometry benchmark."""
+    half = max(2, int(np.ceil(4 * sigma)))
+    offsets = np.arange(-half, half + 1)
+    kernel = np.exp(-0.5 * (offsets / sigma)**2)
+    kernel /= kernel.sum()
+    if periodic:
+        result = np.zeros(len(counts), dtype=np.float64)
+        for offset, weight in zip(offsets, kernel):
+            result += weight * np.roll(counts, offset)
+        return result
+    padded = np.pad(counts.astype(np.float64), half)
+    return np.convolve(padded, kernel, mode='valid')
+
+
+def circular_runs(mask):
+    """Return the start bin and length of each circular true run."""
+    n = len(mask)
+    if np.all(mask):
+        return [(0, n)]
+    first_false = int(np.flatnonzero(~mask)[0])
+    runs = []
+    start, length = 0, 0
+    for offset in range(1, n + 1):
+        index = (first_false + offset) % n
+        if mask[index]:
+            if length == 0:
+                start = index
+            length += 1
+        elif length:
+            runs.append((start, length))
+            length = 0
+    if length:
+        runs.append((start, length))
+    return runs
+
+
+def density_slice_grid_mpi(s_mod_local, period, nslices, comm, parameters):
+    """Build one shared cut and nonuniform slice edges from a global histogram.
+
+    Each occupied interval receives uniform fine slices over its density-bin
+    core and up to two coarse edge slices over the remaining interval. Halo
+    particles retain their coordinates and enter those coarse edge slices.
+    Only bin counts are communicated; particle coordinates are never gathered.
+    """
+    buckets = parameters['occupied_buckets']
+    bins = parameters['histogram_bins']
+    q = parameters['retain_fraction']
+    if not 0 < q <= 1:
+        raise ValueError('retain_fraction must be in (0, 1].')
+    if buckets < 1 or nslices < 3 * buckets:
+        raise ValueError('Use at least three longitudinal slices per occupied bucket.')
+    coordinates = np.mod(np.asarray(s_mod_local, dtype=np.float64), period)
+    local_counts = np.histogram(coordinates, bins=bins, range=(0, period))[0].astype(np.int64)
+    counts = np.zeros(bins, dtype=np.int64)
+    comm.Allreduce(local_counts, counts, op=MPI.SUM)
+    if counts.sum() == 0:
+        edges = np.linspace(0, period, nslices + 1)
+        return coordinates, edges, dict(empty=True, cut=0.0, core_lengths=np.empty(0),
+                                        core_bounds=np.empty((0, 2)), halo_counts=np.empty((0, 2), dtype=np.int64),
+                                        core_counts=np.empty(0, dtype=np.int64), histogram_counts=counts,
+                                        interval_bounds=np.array([0.0, period]), slice_edges=edges,
+                                        slice_widths=np.diff(edges), slice_buckets=np.full(nslices, -1),
+                                        total_count=0)
+
+    sigma = parameters['smooth_sigma_bins']
+    density = smooth_counts(counts, sigma, periodic=True)
+    threshold = parameters['gap_density_fraction'] * density.max()
+    gaps = [(start, length) for start, length in circular_runs(density <= threshold)
+            if length >= parameters['minimum_gap_bins']]
+    gaps.sort(key=lambda gap: (-gap[1], gap[0]))
+    if len(gaps) < buckets:
+        raise ValueError(f'Density histogram found {len(gaps)} low-density gaps for '
+                         f'{buckets} occupied buckets. The bunches must have separated low-density gaps.')
+    # Align the common cut and all separators with existing bin edges.
+    gap_cuts = [(start + length // 2) % bins for start, length in gaps[:buckets]]
+    cut_bin = gap_cuts[0]
+    cuts = np.array([0] + sorted((c - cut_bin) % bins for c in gap_cuts[1:]) + [bins])
+    shifted_counts = np.roll(counts, -cut_bin)
+    bin_width = period / bins
+    cut = cut_bin * bin_width
+    s_cont = np.mod(coordinates - cut, period)
+    grid_parts = []
+    core_bounds, retained_fractions, halo_counts, core_counts, slice_buckets = [], [], [], [], []
+    for bucket in range(buckets):
+        first, last = int(cuts[bucket]), int(cuts[bucket + 1])
+        raw = shifted_counts[first:last]
+        if raw.sum() == 0:
+            raise ValueError(f'Occupied interval {bucket} contains no particles.')
+        smoothed = smooth_counts(raw, sigma, periodic=False)
+        populated = np.flatnonzero(raw > 0)
+        order = populated[np.lexsort((populated, -raw[populated], -smoothed[populated]))]
+        stop = int(np.searchsorted(np.cumsum(raw[order]), q * raw.sum(), side='left')) + 1
+        selected = order[:stop]
+        left_bin, right_bin = int(selected.min()), int(selected.max()) + 1
+        left, right = (first + left_bin) * bin_width, (first + right_bin) * bin_width
+        interval_left, interval_right = first * bin_width, last * bin_width
+        head = int(left_bin > 0)
+        tail = int(right_bin < len(raw))
+        allocated = nslices // buckets + int(bucket < nslices % buckets)
+        fine_slices = allocated - head - tail
+        part = np.linspace(left, right, fine_slices + 1)
+        if head:
+            part = np.r_[interval_left, part]
+        if tail:
+            part = np.r_[part, interval_right]
+        grid_parts.append(part if bucket == 0 else part[1:])
+        core_bounds.append((left, right))
+        core_counts.append(int(raw[left_bin:right_bin].sum()))
+        halo_counts.append((int(raw[:left_bin].sum()), int(raw[right_bin:].sum())))
+        retained_fractions.append(float(raw[selected].sum() / raw.sum()))
+        slice_buckets.extend([bucket] * allocated)
+    edges = np.concatenate(grid_parts)
+    bounds = np.asarray(core_bounds)
+    diagnostics = dict(empty=False, cut=float(cut), cut_bin=int(cut_bin),
+                       histogram_counts=counts, histogram_bin_width=float(bin_width),
+                       interval_bounds=cuts * bin_width, core_bounds=bounds,
+                       core_lengths=bounds[:, 1] - bounds[:, 0], core_counts=np.asarray(core_counts),
+                       halo_counts=np.asarray(halo_counts), retained_bin_fractions=np.asarray(retained_fractions),
+                       slice_buckets=np.asarray(slice_buckets), total_count=int(counts.sum()),
+                       slice_edges=edges, slice_widths=np.diff(edges))
+    return s_cont, edges, diagnostics
+
+
+def largest_gap_slice_grid_mpi(s_mod_local, period, nslices, comm, parameters):
+    """Exclude the largest empty gap and allocate a fixed halo budget (h=1)."""
+    if parameters['occupied_buckets'] != 1:
+        raise ValueError('largest_gap_h1 requires occupied_buckets=1.')
+    q = parameters['retain_fraction']
+    halo = parameters['halo_slices_per_side']
+    if not 0 < q <= 1:
+        raise ValueError('retain_fraction must be in (0, 1].')
+    if halo < 1 or nslices < 1:
+        raise ValueError('Use positive halo_slices_per_side and total slice count.')
+    bins = parameters['histogram_bins']
+    ds = period / bins
+    coordinates = np.mod(np.asarray(s_mod_local, dtype=float), period)
+    local = np.histogram(coordinates, bins=bins, range=(0, period))[0].astype(np.int64)
+    counts = np.zeros(bins, dtype=np.int64)
+    comm.Allreduce(local, counts, op=MPI.SUM)
+    if counts.sum() == 0:
+        edges = np.linspace(0, period, nslices + 1)
+        return coordinates, edges, dict(empty=True, cut=0.0,
+            core_lengths=np.empty(0), core_bounds=np.empty((0, 2)),
+            halo_counts=np.empty((0, 2), dtype=np.int64),
+            core_counts=np.empty(0, dtype=np.int64), histogram_counts=counts,
+            interval_bounds=np.array([0., period]), slice_edges=edges,
+            slice_widths=np.diff(edges), slice_buckets=np.full(nslices, -1),
+            total_count=0, occupied_length=0., removed_gap_length=float(period))
+    gaps = circular_runs(counts == 0)
+    if not gaps:
+        raise ValueError('The global histogram has no exactly empty gap.')
+    start, length = max(gaps, key=lambda item: (item[1], -item[0]))
+    cut_bin = (start + length) % bins
+    cut = cut_bin * ds
+    occupied_bins = bins - length
+    raw = np.roll(counts, -cut_bin)[:occupied_bins]
+    density = smooth_counts(raw, parameters['smooth_sigma_bins'], periodic=False)
+    populated = np.flatnonzero(raw > 0)
+    order = populated[np.lexsort((populated, -raw[populated], -density[populated]))]
+    stop = int(np.searchsorted(np.cumsum(raw[order]), q * raw.sum(), side='left')) + 1
+    selected = order[:stop]
+    left_bin, right_bin = selected.min(), selected.max() + 1
+    left, right, occupied_length = left_bin * ds, right_bin * ds, occupied_bins * ds
+    head = halo if left_bin > 0 else 0
+    tail = halo if right_bin < occupied_bins else 0
+    core = nslices - head - tail
+    if core < 1:
+        raise ValueError('The halo budget leaves no core slices.')
+    parts = []
+    if head:
+        parts.append(np.linspace(0, left, head + 1)[:-1])
+    parts.append(np.linspace(left, right, core + 1))
+    if tail:
+        parts.append(np.linspace(right, occupied_length, tail + 1)[1:])
+    edges = np.concatenate(parts)
+    info = dict(empty=False, cut=float(cut), cut_bin=int(cut_bin),
+                histogram_counts=counts, histogram_bin_width=float(ds),
+                interval_bounds=np.array([0., occupied_length]),
+                core_bounds=np.array([[left, right]]), core_lengths=np.array([right-left]),
+                core_counts=np.array([raw[left_bin:right_bin].sum()]),
+                halo_counts=np.array([[raw[:left_bin].sum(), raw[right_bin:].sum()]]),
+                retained_bin_fractions=np.array([raw[selected].sum()/raw.sum()]),
+                slice_edges=edges, slice_widths=np.diff(edges),
+                slice_buckets=np.zeros(nslices, dtype=np.int64), total_count=int(raw.sum()),
+                removed_gap_bins=int(length), removed_gap_start_bin=int(start),
+                removed_gap_length=float(length*ds), occupied_length=float(occupied_length),
+                core_slices=int(core), left_halo_slices=head, right_halo_slices=tail)
+    return np.mod(coordinates-cut, period), edges, info

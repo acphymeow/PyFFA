@@ -6,6 +6,8 @@ import time
 from FFAG_SC import find_two_points_non_uniform_vect_njit, DistributeChargeNjit, find_two_points_uniform_vectorized
 from FFAG_ParasAndConversion import FFAG_GlobalParameters
 import pyfftw
+from FFAG_SC_new import (
+    DEFAULT_LONGITUDINAL_GRID, density_slice_grid_mpi, largest_gap_slice_grid_mpi)
 # 缓存避免每次都重建 FFTW 计划
 pyfftw.interfaces.cache.enable()
 # 设置fft线程数为1,避免线程冲突
@@ -18,7 +20,7 @@ from FFAG_SC_new import (divide_arc2, merge_multiple_arcs, DistributeCharge2D_Nj
                          interpolate_fields_to_particles_SBS_numba, allgatherv_phi_3d, allgatherv_phi_3d_inplace,
                          contiguous_block_for_rank, GetLocalCoordinates_2p5_rk,compute_local_coordinates_from_projection,
                          compute_local_coordinates_from_projection_at_energy,
-                         make_s_continuous_mpi, ComputeSliceBoundsAndCoordsSBS_merged_s)
+                         ComputeSliceBoundsAndCoordsSBS_edges)
 from FFAG_MathTools import UpdataPreStepNjit, Bilinear_interp_2D_vect_uniform
 from numba import njit, prange
 
@@ -133,6 +135,8 @@ class FFAG_Bunch:
         self.z_grid_size = sc_grid_size[2]
         self.f_grid_size = sc_grid_size[0]
         self.sigma_ratio = sc_grid_size[3]
+        self.SC_longitudinal_grid = DEFAULT_LONGITUDINAL_GRID.copy()
+        self.enable_LSC = True
 
         # malloc 中间变量
         self.PreStep_FiModMalloc = np.zeros(self.TotalParticleNum_Local, )
@@ -1441,19 +1445,18 @@ class FFAG_Bunch:
         )
 
     def Build_2_5D_SliceGrid_sbs_new_fixProjection(self, fft_fwd_pad, fft_inv_pad):
-        """
-        基于 (x, y, z) 进行 s slice 划分，并在 (x, z) 平面上构建 2D 电荷网格, slice by slice 版本。
-        横向 Poisson 求解改为：
-            开放边界二维 Green 函数 + zero-padding + pyFFTW 卷积
-        保持原返回值与插值回写接口不变。
+        """Solve 2.5D SC using the selected longitudinal grid method.
 
-        说明
-        ----
-        1) fft_fwd_pad / fft_inv_pad 是外部创建并复用的 padded FFT plan。
-        2) 纵向场 Ef_map 仍沿用原来的 total_field_1d_numba 逻辑，不动。
-        3) 纵向主坐标改为：
-               coords_s_mod  ->  s_cont_local
-           即先由 SEO_s_matrix 得到单圈 s，再用统一参考周长 C_ref 做周期连续化。
+        One MPI-global histogram defines a common cut and separate occupied
+        intervals. density_bins retains the original coarse edge cells;
+        largest_gap_h1 removes the largest empty gap and splits each halo
+        with a fixed budget. Every particle and its charge are retained, and
+        deposition uses each cell's actual longitudinal width.
+
+        BunchLength in the return tuple is the sum of core-envelope lengths.
+        s_grid contains nonuniform cell centers. Full geometry is recorded in
+        SC_longitudinal_diagnostics. The disk kernel, transverse FFT and
+        slice-dependent reference-orbit projection are retained.
         """
 
         comm = MPI.COMM_WORLD
@@ -1555,36 +1558,38 @@ class FFAG_Bunch:
             C_ref = SEO_perimeter[0]
 
         # ------------------------------------------------------------------
-        # 4. 对周期纵向坐标 coords_s_mod 做 MPI 连续化
-        #    输出：
-        #      s_cont_local : 本 rank 的连续纵向坐标
-        #      arc_start    : 全局连续区间起点
-        #      arc_end      : 全局连续区间终点
-        #      arc_len      : 全局连续区间长度
-        #      best_shift   : 最优展开 shift
+        # 4. Select the longitudinal geometry; the SC field algorithms are shared.
         # ------------------------------------------------------------------
-        s_cont_local, arc_start, arc_end, arc_len, best_shift = \
-            make_s_continuous_mpi(coords_s_mod, C_ref, comm)
+        grid_method = self.SC_longitudinal_grid['method']
+        if grid_method == 'density_bins':
+            s_cont_local, slice_edges, diagnostics = density_slice_grid_mpi(
+                coords_s_mod, C_ref, ns, comm, self.SC_longitudinal_grid)
+        elif grid_method == 'largest_gap_h1':
+            s_cont_local, slice_edges, diagnostics = largest_gap_slice_grid_mpi(
+                coords_s_mod, C_ref, ns, comm, self.SC_longitudinal_grid)
+        else:
+            raise ValueError(f'Unknown SC longitudinal grid method: {grid_method}')
+        diagnostics['method'] = grid_method
+        diagnostics['enable_LSC'] = self.enable_LSC
+        self.SC_longitudinal_diagnostics = diagnostics
+        slice_widths = np.diff(slice_edges)
 
         # ------------------------------------------------------------------
         # 5. 用连续纵向坐标构造统一纵向网格
         # ------------------------------------------------------------------
-        BunchLength = arc_len
-        slice_s_step = BunchLength / (ns - 1) if ns > 1 else 0.0
-        s_grid = np.linspace(arc_start, arc_end, ns)
+        BunchLength = float(np.sum(diagnostics['core_lengths']))
+        s_grid = 0.5 * (slice_edges[:-1] + slice_edges[1:])
 
         # ------------------------------------------------------------------
         # 6. 按连续纵向坐标 s_cont_local 分 slice
         # ------------------------------------------------------------------
         (coords_x, r_slices, z_slices, x_slices, count_slices, slice_indices,
-         sum_x_local, sum_z_local, sum_x2_local, sum_z2_local) = ComputeSliceBoundsAndCoordsSBS_merged_s(
+         sum_x_local, sum_z_local, sum_x2_local, sum_z2_local) = ComputeSliceBoundsAndCoordsSBS_edges(
             coords_r,
             coords_z,
             s_cont_local,
             coords_x,
-            slice_s_step,
-            arc_start,
-            ns,
+            slice_edges,
             self.Malloc_SC_slice_r2d,
             self.Malloc_SC_slice_z2d,
             self.Malloc_SC_slice_x2d,
@@ -1640,14 +1645,12 @@ class FFAG_Bunch:
         # Keep the first-pass longitudinal grid and slice indices fixed, but
         # rebuild transverse slice arrays/statistics in the final frame.
         (coords_x, r_slices, z_slices, x_slices, count_slices, slice_indices,
-         sum_x_local, sum_z_local, sum_x2_local, sum_z2_local) = ComputeSliceBoundsAndCoordsSBS_merged_s(
+         sum_x_local, sum_z_local, sum_x2_local, sum_z2_local) = ComputeSliceBoundsAndCoordsSBS_edges(
             coords_r,
             coords_z,
             s_cont_local,
             coords_x,
-            slice_s_step,
-            arc_start,
-            ns,
+            slice_edges,
             self.Malloc_SC_slice_r2d,
             self.Malloc_SC_slice_z2d,
             self.Malloc_SC_slice_x2d,
@@ -1707,7 +1710,8 @@ class FFAG_Bunch:
             global_zmax,
             nx,
             nz,
-            ns
+            ns,
+            slice_widths
         )
 
         # 1D 纵向电荷（这里 count_slices_global 已是全局量）
@@ -1734,7 +1738,9 @@ class FFAG_Bunch:
             comm.Allreduce(MPI.IN_PLACE, rho_xz_slices_, op=MPI.SUM)
 
             # 9.2 纵向场仍沿用原逻辑
-            Ef_map = total_field_1d_numba(s_grid, rho_s)
+            # Disable only the local longitudinal field, before coordinate rotation.
+            Ef_map = (total_field_1d_numba(s_grid, rho_s) if self.enable_LSC
+                      else np.zeros_like(rho_s))
 
             Ex_cube = np.zeros((ns, nz, nx), dtype=np.float32)
             Ez_cube = np.zeros((ns, nz, nx), dtype=np.float32)

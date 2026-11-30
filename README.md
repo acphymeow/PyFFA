@@ -291,6 +291,12 @@ For `SC_type = 1`, the production chain uses `Build_2_5D_SliceGrid_sbs_new_fixPr
 
 `SC.step` controls how many tracking steps elapse between field recomputations. The field is frozen during an individual RK4 or Boris step.
 
+For `enable_SC=True` and `SC_type=1`, the longitudinal grid defaults to `slice_method='largest_gap_h1'`. It excludes the largest empty interval in the global periodic histogram and allocates a separate halo budget: 128 slices with `halo_slices=4` normally give **4 + 120 + 4**. This method supports one occupied bunch. Use `slice_method='density_bins'` for the alternative density-based grid and separated multiple occupied bunches.
+
+`SC.enable_LSC=False` removes only the local longitudinal space-charge field. Transverse fields and their rotated azimuthal component remain active. These options are flat keys under `SC`; old SC-type-1 JSON configurations must be regenerated or explicitly supplied with the new keys. The template's existing overall SC switch and `SC_type` are unchanged.
+
+See the [space-charge configuration and verification guide](docs/space_charge.md) for all parameters, grid limitations, data-independent tests, and the scope of the validated 300-turn run.
+
 ### Kicker model
 
 `BumpKicker` defines optional hard-edge, static local fields in global azimuth. The default vertical component is

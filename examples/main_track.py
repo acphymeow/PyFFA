@@ -338,6 +338,18 @@ def main(config_file, restart_bunch=None):
 
     if solver_type == 0:
         BunchObj = FFAG_Bunch(array_dist_v, marcosize=BunchPara['ParticleDensity'], sc_grid_size=SC_grid_size, BunchType='RK4')
+        if config['SC']['enable_SC'] and config['SC']['SC_type'] == 1:
+            BunchObj.enable_LSC = config['SC']['enable_LSC']
+            BunchObj.SC_longitudinal_grid = {
+                'method': config['SC']['slice_method'],
+                'halo_slices_per_side': config['SC']['halo_slices'],
+                'retain_fraction': config['SC']['core_fraction'],
+                'occupied_buckets': config['SC']['occupied_buckets'],
+                'histogram_bins': config['SC']['histogram_bins'],
+                'smooth_sigma_bins': config['SC']['smooth_sigma_bins'],
+                'gap_density_fraction': config['SC']['gap_density_fraction'],
+                'minimum_gap_bins': config['SC']['minimum_gap_bins'],
+            }
         BunchObj.SEO_fi_axis = SEO_fi_axis
         BunchObj.SEO_Ek_axis = SEO_Ek_axis
         BunchObj.SEO_r_matrix = SEO_r_matrix
@@ -354,6 +366,18 @@ def main(config_file, restart_bunch=None):
 
     elif solver_type == 1:
         BunchObj = FFAG_Bunch(array_dist_v_boris, marcosize=BunchPara['ParticleDensity'], sc_grid_size=SC_grid_size, BunchType='Boris')
+        if config['SC']['enable_SC'] and config['SC']['SC_type'] == 1:
+            BunchObj.enable_LSC = config['SC']['enable_LSC']
+            BunchObj.SC_longitudinal_grid = {
+                'method': config['SC']['slice_method'],
+                'halo_slices_per_side': config['SC']['halo_slices'],
+                'retain_fraction': config['SC']['core_fraction'],
+                'occupied_buckets': config['SC']['occupied_buckets'],
+                'histogram_bins': config['SC']['histogram_bins'],
+                'smooth_sigma_bins': config['SC']['smooth_sigma_bins'],
+                'gap_density_fraction': config['SC']['gap_density_fraction'],
+                'minimum_gap_bins': config['SC']['minimum_gap_bins'],
+            }
         BunchObj.SEO_fi_axis = SEO_fi_axis
         BunchObj.SEO_Ek_axis = SEO_Ek_axis
         BunchObj.SEO_r_matrix = SEO_r_matrix
