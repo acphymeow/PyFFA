@@ -194,7 +194,7 @@ def longitudinal_line_density(n_turns, n_particles, seed):
     return lam, s_selected, idx
 
 
-@njit(cache=True)
+@njit(cache=False)
 def interp_periodic(th, th0, dth, arr):
     n = len(arr)
     x = ((th-th0) % (n*dth))/dth
@@ -203,7 +203,7 @@ def interp_periodic(th, th0, dth, arr):
     return (1-a)*arr[i] + a*arr[(i+1) % n]
 
 
-@njit(cache=True)
+@njit(cache=False)
 def gaussian_field_unit(x, z, sx, sz, qs, qw):
     """Elliptical Gaussian field integral without lambda/(4 pi eps0 gamma^2)."""
     ex = 0.0
@@ -222,7 +222,7 @@ def gaussian_field_unit(x, z, sx, sz, qs, qw):
     return ex, ez
 
 
-@njit(cache=True)
+@njit(cache=False)
 def rhs(th, x, xp, z, zp, th0, dth, h, kr, kz, sr, sz,
         qs, qw, lambda_local, accel):
     hh = interp_periodic(th, th0, dth, h)
@@ -235,7 +235,7 @@ def rhs(th, x, xp, z, zp, th0, dth, h, kr, kz, sr, sz,
     return hh*xp, hh*(-kx*x + f*ex), hh*zp, hh*(-ky*z + f*ez)
 
 
-@njit(cache=True)
+@njit(cache=False)
 def rhs_with_dispersion(th, xb, xbp, z, zp, th0, dth, h, kr, kz,
                         sr_beta, sz, dx, qs, qw, lambda_local, accel,
                         delta_ek_local, sigma_ek_slice):
@@ -254,7 +254,7 @@ def rhs_with_dispersion(th, xb, xbp, z, zp, th0, dth, h, kr, kz,
     return hh*xbp, hh*(-kx*xb + f*ex), hh*zp, hh*(-ky*z + f*ez)
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, cache=False)
 def track(x0, xp0, z0, zp0, lambda_turn, theta_steps, th0, dth_grid,
           h, kr, kz, sr, sz, qs, qw, accel, n_cells):
     nt, npart = lambda_turn.shape
@@ -286,7 +286,7 @@ def track(x0, xp0, z0, zp0, lambda_turn, theta_steps, th0, dth_grid,
     return xo, xpo, zo, zpo
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, cache=False)
 def track_with_dispersion(
         xb0, xbp0, z0, zp0, lambda_turn, delta_ek_turn,
         sigma_ek_slice_turn, theta_steps, th0, dth_grid,

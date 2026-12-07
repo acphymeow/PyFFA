@@ -2488,7 +2488,8 @@ class FFAG_Bunch:
                 BunchLength, Ef_map, s_grid, rho_f,
                 coords_r, coords_fi, coords_x, coords_r0, coords_z, fi_grid)
 
-@njit(cache=True)
+# Keep JIT acceleration without concurrent disk-cache writes on shared HPC storage.
+@njit
 def make_realspace_log_kernel_padded_numba(nx: int, nz: int,
                                            dx: float, dz: float,
                                            self_radius_factor: float = 0.5) -> np.ndarray:

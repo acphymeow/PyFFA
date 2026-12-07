@@ -91,6 +91,14 @@ mpiexec -n 2 python tools/tool_test_lsc_switch.py
 
 Outputs are isolated below the Git-ignored `output/` directory. Grid/charge/interface checks establish numerical consistency; they do not by themselves establish halo-field accuracy or long-term beam dynamics. The largest-gap method retains the existing longitudinal kernel and slice field approximation.
 
+## Numba compilation and shared filesystems
+
+PyFFA's tracked Python sources disable Numba's disk cache, including the SC Green-kernel builder and benchmark helpers. JIT compilation remains enabled: each MPI process compiles a specialization on first use and reuses it in memory. A new process compiles it again, so startup can take longer.
+
+This avoids concurrent Numba cache-file writes on shared HPC storage, which caused failures in a multi-node run on an NFS mount. No per-rank `NUMBA_CACHE_DIR` is required for these functions. Existing HPC copies must be updated separately; updating GitHub does not modify already running jobs.
+
+This setting does not cache or freeze SC field values. The Green kernel is still rebuilt for the current `dx,dz` at each SC update, while FFT plans retain their existing lifecycle.
+
 ## Validated tracking snapshot
 
 The [300-turn campaign record](../benchmarks/sc_tune_current/README.md) documents the completed tracking and FFT jobs. On 2026-11-30, the four production files `src/FFAG_SC_new.py`, `src/FFAG_Bunch.py`, `examples/main_track.py` and `examples/config_track.py` were checked byte-for-byte against that campaign's archived source snapshot. This commit packages that validated implementation without changing its algorithms.

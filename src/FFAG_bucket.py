@@ -5,7 +5,7 @@ from numba import njit
 from FFAG_MathTools import FFAG_interpolation
 
 
-@njit(cache=True)
+@njit(cache=False)
 def _interp1d_vec(xg, yg, x):
     n = x.shape[0]
     out = np.empty(n, dtype=np.float64)
@@ -23,7 +23,7 @@ def _interp1d_vec(xg, yg, x):
             out[i] = y0 + (y1 - y0) * (xi - x0) / (x1 - x0)
     return out
 
-@njit(cache=True)
+@njit(cache=False)
 def DynamicFunc2_njit(t, X_in, E0, Tc, fi0, w0, U0, Ek_grid, T_grid):
     """
     X_in: (N,2) -> [:,0]=zd (s), [:,1]=dEk (MeV)

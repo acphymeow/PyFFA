@@ -30,7 +30,7 @@ SEED = 417
 SHOW_PLOTS = True
 
 
-@njit(cache=True)
+@njit(cache=False)
 def track_offset_injection(injection_phase, injection_energy, injection_turns, total_turns,
                            per_turn, v_gap, v_second, cell_fraction, k, f_ref, p_ref, beta_ref,
                            snapshots_at):

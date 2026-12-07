@@ -189,7 +189,7 @@ def fft_range(x, xp, beta0, alpha0, q_low, q_high):
 # ============================================================
 # Numba 理论 nonlinear tracking
 # ============================================================
-@njit(cache=True)
+@njit(cache=False)
 def interp_uniform(th, th0, dth, arr):
     n = arr.shape[0]
     u = (th - th0) / dth
@@ -206,7 +206,7 @@ def interp_uniform(th, th0, dth, arr):
     return (1.0 - a) * arr[i] + a * arr[i + 1]
 
 
-@njit(cache=True)
+@njit(cache=False)
 def gfield_scalar(x, z, sx, sz, quad_s, quad_w, field_coef):
     Ex = 0.0
     Ez = 0.0
@@ -235,7 +235,7 @@ def gfield_scalar(x, z, sx, sz, quad_s, quad_w, field_coef):
     return field_coef * Ex, field_coef * Ez
 
 
-@njit(cache=True)
+@njit(cache=False)
 def rhs_scalar(
     th, x, xp, z, zp,
     theta0, dtheta_grid,
@@ -259,7 +259,7 @@ def rhs_scalar(
     return dx, dxp, dz, dzp
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, cache=False)
 def track_theory_numba(
     AR, AZ, theta_steps, theta0, dtheta_grid,
     ds_dtheta, KR, KZ, sigmaR, sigmaZ,
