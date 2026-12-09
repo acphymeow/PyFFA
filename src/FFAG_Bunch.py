@@ -81,14 +81,13 @@ class FFAG_ManageBunchAttribute:
 
 class FFAG_Bunch:
 
-    def __init__(self, ParticlesDistribution, marcosize=1, sc_grid_size=(64, 128,128, 12.0), BunchType='Boris'):
+    def __init__(self, ParticlesDistribution, marcosize=1, sc_grid_size=(64, 128,128, 12.0), BunchType='Boris',
+                 local_distribution=False):
         # marcosize is the scaling factor between
         # the simulated macro particles and the actual particle count.
         self.BunchAttribute = FFAG_ManageBunchAttribute()
         self.BunchType = BunchType # Boris RK4
 
-        # Get the Global particle number
-        self.TotalParticleNum = np.size(ParticlesDistribution, 0)
         self.marcosize = marcosize
         self.speed_c = 2.99792458e8
         self.q_charge = 1.60217662e-19
@@ -100,10 +99,15 @@ class FFAG_Bunch:
         # (rf_phase, Esc_r, Esc_z, Esc_fi)
         # (Bunch_ID, Local_ID, Global_ID)
 
-        # divide particles for threads
-        PIDGlobal = ParticlesDistribution[:, self.BunchAttribute.Attribute['Global_ID']]
-        PIDLocal = FFAG_MPI().DivideVariables(PIDGlobal)
-        ParticlesDistribution_local = ParticlesDistribution[PIDLocal, :]
+        # main_track 已分发局部初态时，不再划分；其他入口仍可传入全量初态。
+        if local_distribution:
+            ParticlesDistribution_local = ParticlesDistribution
+            self.TotalParticleNum = MPI.COMM_WORLD.allreduce(len(ParticlesDistribution), op=MPI.SUM)
+        else:
+            self.TotalParticleNum = len(ParticlesDistribution)
+            PIDGlobal = ParticlesDistribution[:, self.BunchAttribute.Attribute['Global_ID']]
+            PIDLocal = FFAG_MPI().DivideVariables(PIDGlobal)
+            ParticlesDistribution_local = ParticlesDistribution[PIDLocal, :]
 
         # generate local Static ini bunch
         self.StaticBunchLocal = copy.deepcopy(ParticlesDistribution_local)
@@ -1735,16 +1739,25 @@ class FFAG_Bunch:
 
         else:
             # 9.1 汇总全局 rho_xz_slices_
-            comm.Allreduce(MPI.IN_PLACE, rho_xz_slices_, op=MPI.SUM)
+            # 每个rank仅接收自己负责切片的全局电荷。
+            slice_counts = np.full(size, ns // size, dtype=np.int32)
+            slice_counts[:ns % size] += 1
+            slice_offsets = np.r_[0, np.cumsum(slice_counts[:-1])].astype(np.int32)
+            grid_counts = (slice_counts * nz * nx).astype(np.int32)
+            grid_offsets = (slice_offsets * nz * nx).astype(np.int32)
+            owned_slices = int(slice_counts[rank])
+            owned_rho = np.empty((owned_slices, nz, nx), dtype=np.float32)
+            comm.Reduce_scatter(rho_xz_slices_, owned_rho, recvcounts=grid_counts, op=MPI.SUM)
 
             # 9.2 纵向场仍沿用原逻辑
             # Disable only the local longitudinal field, before coordinate rotation.
             Ef_map = (total_field_1d_numba(s_grid, rho_s) if self.enable_LSC
                       else np.zeros_like(rho_s))
 
-            Ex_cube = np.zeros((ns, nz, nx), dtype=np.float32)
-            Ez_cube = np.zeros((ns, nz, nx), dtype=np.float32)
-            phi_cube = np.zeros((ns, nz, nx), dtype=np.float32)
+            # 正常网格中，每个slice的全部节点都会写入，无需先清零。
+            owned_Ex = np.empty((owned_slices, nz, nx), dtype=np.float32)
+            owned_Ez = np.empty_like(owned_Ex)
+            owned_phi = np.empty_like(owned_Ex)
 
             # 9.3 用当前 dx/dz 生成本次 SC 调用的开放边界 kernel
             kernel_pad = make_realspace_log_kernel_padded_numba(nx, nz, dx, dz)
@@ -1755,14 +1768,14 @@ class FFAG_Bunch:
             kernel_hat = fft_fwd_pad.output_array.copy()
 
             # 9.4 逐个 slice 做 zero-pad 开放边界卷积
-            for k in range(ns):
+            for k in range(owned_slices):
                 # 输入缓冲
                 a_buf = fft_fwd_pad.input_array  # complex64, (2*nz, 2*nx)
                 a_buf.real[:] = 0.0
                 a_buf.imag[:] = 0.0
 
                 # 将原 rho 放入左上角，其余为 0
-                a_buf.real[:nz, :nx] = rho_xz_slices_[k]
+                a_buf.real[:nz, :nx] = owned_rho[k]
 
                 # FFT(rho_pad)
                 fft_fwd_pad()
@@ -1770,14 +1783,17 @@ class FFAG_Bunch:
 
                 # phi_hat = rho_hat * kernel_hat * (dx * dz)
                 b_buf = fft_inv_pad.input_array
-                b_buf[:] = rho_hat * kernel_hat * np.float32(dx * dz)
+                # 直接复用逆FFT输入，避免两份全尺寸乘法临时数组。
+                np.multiply(rho_hat, kernel_hat, out=b_buf)
+                np.multiply(b_buf, np.float32(dx * dz), out=b_buf)
 
                 # IFFT -> phi_pad
                 fft_inv_pad()
                 phi_pad = fft_inv_pad.output_array.real
 
                 # 截取原物理区域
-                phi_k = phi_pad[:nz, :nx].copy().astype(np.float32)
+                # complex64输出的real已是float32，只需一次连续复制。
+                phi_k = phi_pad[:nz, :nx].copy()
 
                 # 从 phi 求 Ex, Ez
                 # 注意：这里最后一个参数沿用你当前写法。
@@ -1789,12 +1805,20 @@ class FFAG_Bunch:
                     dx,
                     dz,
                     BunchLength,
-                    Ex_cube,
-                    Ez_cube,
+                    owned_Ex,
+                    owned_Ez,
                     mean_gamma_minus_1_global
                 )
 
-                phi_cube[k] = phi_k
+                owned_phi[k] = phi_k
+
+            # 9.4b 汇总完整场和电荷，保持原有返回数组的形状与含义。
+            Ex_cube = np.empty((ns, nz, nx), dtype=np.float32)
+            Ez_cube = np.empty_like(Ex_cube)
+            phi_cube = np.empty_like(Ex_cube)
+            for local_grid, full_grid in [(owned_Ex, Ex_cube), (owned_Ez, Ez_cube),
+                                          (owned_phi, phi_cube), (owned_rho, rho_xz_slices_)]:
+                comm.Allgatherv(local_grid, [full_grid, grid_counts, grid_offsets, MPI.FLOAT])
 
             # 9.5 统一把场插值回本地粒子
             interpolate_fields_to_particles_SBS_numba_withEfi(

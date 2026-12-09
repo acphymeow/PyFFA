@@ -10,7 +10,7 @@ config_data = {}
 # some general parameters
 config = dict()
 config['date'] = time.time()
-config['folder'] = './Bmaps/Bmap_FD16_k7p63_B1p65_R465_F0_s49p97'
+config['folder'] = './Bmaps/Bmap_test'
 config['expand_order'] = 0
 
 ###############################################################

@@ -1732,8 +1732,7 @@ def GenerateBunches(BunchPara):
             # 显示所有图
             plt.show()
 
-            # 所有线程在这里等待，确保 rank 0 完成绘图后同步退出
-        comm.Barrier()
+        # 绘图检查后直接退出，允许 main_track 仅在 rank 0 调用生成函数。
         sys.exit()
 
     # 返回生成的粒子分布

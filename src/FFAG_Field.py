@@ -1028,6 +1028,7 @@ class FFAG_Bfield_3D_opera:
             npz_path=None,
             nsectors=None,
             dtype=np.float64,
+            shared_comm=None,
     ):
         self.field_dir = field_dir
         if dataset is None:
@@ -1064,7 +1065,8 @@ class FFAG_Bfield_3D_opera:
         self.y_size = len(self.y_axis)
         self.Binf = 6.0
 
-        self.br_map, self.bfi_map, self.bz_map = self._load_npz(dtype)
+        self.shared_windows = []
+        self.br_map, self.bfi_map, self.bz_map = self._load_npz(dtype, shared_comm)
 
         self.Bmean = np.mean(self.bz_map[0], axis=1)
         self.r_axis_Bmean = self.r_axis
@@ -1134,7 +1136,7 @@ class FFAG_Bfield_3D_opera:
             "Cannot infer OPERA 3D sector count. Add it to metadata or pass nsectors explicitly."
         )
 
-    def _load_npz(self, dtype):
+    def _load_npz(self, dtype, shared_comm=None):
         if not os.path.exists(self.npz_path):
             raise FileNotFoundError(
                 f"Cannot find {self.npz_path}. Convert the OPERA TABLE to npz before tracking."
@@ -1148,9 +1150,43 @@ class FFAG_Bfield_3D_opera:
 
             self._validate_npz_axes(data["y_axis"], data["r_axis"], data["phi_axis_rad"])
 
-            br = np.ascontiguousarray(data["br"].astype(dtype, copy=False))
-            bfi = np.ascontiguousarray(data["bphi"].astype(dtype, copy=False))
-            bz = np.ascontiguousarray(data["bz"].astype(dtype, copy=False))
+            if shared_comm is None:
+                br = np.ascontiguousarray(data["br"].astype(dtype, copy=False))
+                bfi = np.ascontiguousarray(data["bphi"].astype(dtype, copy=False))
+                bz = np.ascontiguousarray(data["bz"].astype(dtype, copy=False))
+            else:
+                node_rank = shared_comm.Get_rank()
+                expected_shape = (self.y_size, self.r_size, self.fi_size)
+                dtype = np.dtype(dtype)
+                array_bytes = int(np.prod(expected_shape)) * dtype.itemsize
+                maps = []
+                for name in ("br", "bphi", "bz"):
+                    # 仅节点内 rank 0 解压一个分量，复制后立即释放临时数组。
+                    if node_rank == 0:
+                        component = data[name]
+                        shape = component.shape
+                    else:
+                        shape = None
+                    shape = shared_comm.bcast(shape, root=0)
+                    if shape != expected_shape:
+                        raise ValueError(f"{self.npz_path}: {name} shape must be {expected_shape}, got {shape}.")
+
+                    local_bytes = array_bytes if node_rank == 0 else 0
+                    window = MPI.Win.Allocate_shared(local_bytes, dtype.itemsize, comm=shared_comm)
+                    window.Lock_all()
+                    buffer, _ = window.Shared_query(0)
+                    field_array = np.ndarray(expected_shape, dtype=dtype, buffer=buffer)
+                    if node_rank == 0:
+                        field_array[:] = component
+                        del component
+                    # 发布写入，再让其他 rank 同步读取。窗口保留到跟踪结束。
+                    window.Sync()
+                    shared_comm.Barrier()
+                    window.Sync()
+                    field_array.setflags(write=False)
+                    maps.append(field_array)
+                    self.shared_windows.append(window)
+                br, bfi, bz = maps
 
         expected_shape = (self.y_size, self.r_size, self.fi_size)
         if br.shape != expected_shape or bfi.shape != expected_shape or bz.shape != expected_shape:

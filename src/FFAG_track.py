@@ -24,6 +24,7 @@ from FFAG_MathTools import (FFAG_interpolation, FFAG_Algorithm, fast_mod_njit,
 from FFAG_ParasAndConversion import FFAG_ConversionTools
 from FFAG_SC import Bunch_SC_Calculator, Bunch_SC_Calculator_FlatCoordinate
 import pyfftw
+from FFAG_RK4_Fused import rk4_step_fused
 
 
 try:
@@ -86,13 +87,9 @@ class FFAG_RungeKutta:
                         Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt,
                         SurvivedNum_Local, LostNum_Local,):
 
-        k1_temp, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep = func(t, r, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)
-        k1 = h * k1_temp
-        k2 = h * func(t + 0.5 * h, r + 0.5 * k1, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
-        k3 = h * func(t + 0.5 * h, r + 0.5 * k2, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
-        k4 = h * func(t + h, r + k3, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
-
-        return (k1 + 2 * k2 + 2 * k3 + k4) / 6, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep
+        return rk4_step_fused(self, func, t, r, h, GlobalParameters,
+                              Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect,
+                              malloc_RFGap_index, dxdt, SurvivedNum_Local, LostNum_Local)
 
 
     # @profile

@@ -12,7 +12,8 @@ config['end_Ek'] = 600.0
 config['delta_Ek'] = 50
 config['extra_Ek'] = ()
 # config['Bmap_path'] = './Bmaps/OperaFieldMap'    # 每个 OPERA 3D 文件夹内自动发现唯一的 .json/.npz 数据集
-config['Bmap_path'] = './Bmaps/Bmap_FD16_k7p63_B1p45_R165_Fp0p5'
+# config['Bmap_path'] = './Bmaps/Bmap_FD16_k7p63_B1p45_R165_Fp0p5'
+config['Bmap_path'] = './Bmaps/Bmap_test'
 config['SEO_folder'] = 'resultsSEO'    # 闭轨结果放在文件夹A里面，子文件夹B下面
 
 ###############################################################################

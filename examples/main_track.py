@@ -2,6 +2,7 @@ import argparse
 import os
 import json
 import numpy as np
+from mpi4py import MPI
 from numba import set_num_threads
 set_num_threads(1)
 from FFAG_Distribution import GenerateBunches, LoadSEOParams
@@ -23,12 +24,12 @@ def load_config_from_json(json_path):
     return config
 
 
-def load_bmap_auto(bmap_path, max_order=0):
+def load_bmap_auto(bmap_path, max_order=0, shared_comm=None):
     analytical_config = os.path.join(bmap_path, "config_Bmap.json")
     if os.path.exists(analytical_config):
         return FFAG_Bfield_analytical(analytical_config, max_order)
 
-    return FFAG_Bfield_3D_opera(field_dir=bmap_path)
+    return FFAG_Bfield_3D_opera(field_dir=bmap_path, shared_comm=shared_comm)
 
 def wrap_0_2pi(x):
     return x % (2.0 * np.pi)
@@ -58,6 +59,10 @@ def calc_injection_rf_phase(EMap, Azimuth_start, t_start, T0, Ek_inj, gap_idx=0)
 
 # 主函数
 def main(config_file, restart_bunch=None):
+    comm = MPI.COMM_WORLD
+    rank = comm.Get_rank()
+    size = comm.Get_size()
+
     # 读取 JSON 配置
     # config_file='./config_track.json'
     config = load_config_from_json(config_file)
@@ -69,6 +74,9 @@ def main(config_file, restart_bunch=None):
     EmapPATHName = config['Emap']['maps']
     Ek_MeV = config['track']['start_EkMeV']
     Azimuth_start = config['track']['start_azimuth']
+    solver_type = config['track']['solver_type']
+    if solver_type not in (0, 1):
+        raise ValueError("solver_type must be 0 or 1")
     check = config['check']
 
     # 粒子束参数
@@ -98,111 +106,116 @@ def main(config_file, restart_bunch=None):
     # 将Emap中的键值映射到BunchPara中
     BunchPara["EmapPATHName"] = EmapPATHName
 
-    # 生成粒子束坐标分布
-    if restart_bunch is not None:
-        # 读取输入分布, 从断点继续传输
-        if not os.path.exists(restart_bunch):
-            raise FileNotFoundError(f"Error: restart_bunch file '{restart_bunch}' not found.")
-        print(f"Loading restart bunch from {restart_bunch}")
+    # CheckBunch 仅绘图检查并退出；其他 rank 不必生成粒子。
+    if restart_bunch is None and check['CheckBunch'] and rank != 0:
+        return
 
-        # 判断文件类型
-        if restart_bunch.endswith('.npz'):
-            array_dist_p = np.load(restart_bunch)['particles']
+    # 只有 rank 0 生成或读取全量初态，其他 rank 等待接收各自的粒子。
+    if rank == 0:
+        if restart_bunch is not None:
+            if not os.path.exists(restart_bunch):
+                raise FileNotFoundError(f"Error: restart_bunch file '{restart_bunch}' not found.")
+            print(f"Loading restart bunch from {restart_bunch}")
+            if restart_bunch.endswith('.npz'):
+                array_dist_p = np.load(restart_bunch)['particles']
+            else:
+                array_dist_p = np.loadtxt(restart_bunch, delimiter=',')
         else:
-            array_dist_p = np.loadtxt(restart_bunch, delimiter=',')
+            array_dist_p = GenerateBunches(BunchPara)
 
-        # 获取 'inj_time' 在数组中的列索引
+            # # --------------------------------------------------------------
+            # # 生成 22 个初始粒子：
+            # # 11 个沿 x 方向线性分布（z=0）
+            # # 11 个沿 z 方向线性分布（x=0）
+            # # --------------------------------------------------------------
+            #
+            # x_min, x_max = -0.04, 0.04
+            # z_min, z_max = -0.04, 0.04
+            # n_x = 11
+            # n_z = 11
+            #
+            # # 生成线性分布
+            # x_offsets = np.linspace(x_min, x_max, n_x)  # 11 个 x
+            # z_offsets = np.linspace(z_min, z_max, n_z)  # 11 个 z
+            #
+            # # 确保 array_dist_p 至少有 22 个粒子
+            # assert array_dist_p.shape[0] >= (n_x + n_z), \
+            #     f"array_dist_p 至少需要 {n_x + n_z} 个粒子！"
+            #
+            # # ==============================
+            # # 前 11 个：沿 x 偏移，z=0
+            # # ==============================
+            # for i in range(n_x):
+            #     pid = i
+            #     array_dist_p[pid, 0] += x_offsets[i]  # r 方向偏移（假设你的 0 列是 x/r）
+            #     # array_dist_p[pid, 2] = 0.0  # z 固定
+            #     # 纵向/横向速度不变（保持初始相同动量）
+            #
+            # # ==============================
+            # # 接下来的 11 个：沿 z 偏移，x=0
+            # # ==============================
+            # for j in range(n_z):
+            #     pid = n_x + j
+            #     # array_dist_p[pid, 0] = array_dist_p[0, 0]  # 同样的半径中心值
+            #     array_dist_p[pid, 2] += z_offsets[j]  # z 偏移
+            #     # 同样保持初始速度不变
+
+            # array_dist_p=array_dist_p[:pid+1,:]
+
+        # 先按注入时间排序，分发后各 rank 内仍保持这个顺序。
         inj_time_idx = FFAG_ManageBunchAttribute().Attribute['inj_t']
-        # 对 array_dist_v 按照 inj_time 升序排序
         sorted_indices = np.argsort(array_dist_p[:, inj_time_idx])
-        array_dist_p = array_dist_p[sorted_indices]  # 保持 array_dist_p 同步排序
+        array_dist_p = array_dist_p[sorted_indices]
+        del sorted_indices
+        if restart_bunch is None:
+            global_id_idx = FFAG_ManageBunchAttribute().Attribute['Global_ID']
+            array_dist_p[:, global_id_idx] = np.arange(len(array_dist_p))
+            t_start = config['track']['time_start']
+        else:
+            # restart 最后一列保存跟踪时间，须在转换为 16 列状态前取出。
+            t_start = array_dist_p[0, -1]
 
-        array_dist_v = FFAG_ConversionTools().ConvertPrzek2Vrzek(array_dist_p)
-        array_dist_v_boris = FFAG_ConversionTools().ConvertPrzek2Vrzek_boris(array_dist_p)
+        plt.figure()
+        plt.scatter(array_dist_p[:, 6], array_dist_p[:, 5], s=2)
+        plt.xlabel("injection time (ns)")
+        plt.ylabel("Ek (MeV)")
+        plt.show()
+        plt.close()
 
+        initial_info = (array_dist_p.shape, t_start)
     else:
-        # 正常生成粒子束,从注入开始
-        array_dist_p = GenerateBunches(BunchPara)
+        initial_info = None
+    (total_particle_num, column_num), t_start = comm.bcast(initial_info, root=0)
 
-        # 获取 'inj_time' 在数组中的列索引
-        inj_time_idx = FFAG_ManageBunchAttribute().Attribute['inj_t']
+    # 沿用原分配规则：每个 rank 一段连续粒子，余数依次放到前几个 rank。
+    particles_per_rank = total_particle_num // size
+    remainder = total_particle_num % size
+    local_particle_num = particles_per_rank + int(rank < remainder)
+    array_dist_p_local = np.empty((local_particle_num, column_num), dtype=np.float64)
 
-        # 对 array_dist_v 按照 inj_time 升序排序
-        sorted_indices = np.argsort(array_dist_p[:, inj_time_idx])
-        array_dist_p = array_dist_p[sorted_indices]  # 保持 array_dist_p 同步排序
+    if rank == 0:
+        for target_rank in range(size):
+            particle_indices = np.arange(target_rank * particles_per_rank,
+                                         (target_rank + 1) * particles_per_rank)
+            if target_rank < remainder:
+                particle_indices = np.append(particle_indices, particles_per_rank * size + target_rank)
+            if target_rank == 0:
+                array_dist_p_local[:] = array_dist_p[particle_indices, :]
+            else:
+                # 每次只临时复制一个 rank 的数据，不建立全量打包数组。
+                particles_to_send = np.ascontiguousarray(array_dist_p[particle_indices, :], dtype=np.float64)
+                comm.Send(particles_to_send, dest=target_rank)
+                del particles_to_send
+        del array_dist_p, particle_indices
+    else:
+        comm.Recv(array_dist_p_local, source=0)
 
-        # # --------------------------------------------------------------
-        # # 生成 22 个初始粒子：
-        # # 11 个沿 x 方向线性分布（z=0）
-        # # 11 个沿 z 方向线性分布（x=0）
-        # # --------------------------------------------------------------
-        #
-        # x_min, x_max = -0.04, 0.04
-        # z_min, z_max = -0.04, 0.04
-        # n_x = 11
-        # n_z = 11
-        #
-        # # 生成线性分布
-        # x_offsets = np.linspace(x_min, x_max, n_x)  # 11 个 x
-        # z_offsets = np.linspace(z_min, z_max, n_z)  # 11 个 z
-        #
-        # # 确保 array_dist_p 至少有 22 个粒子
-        # assert array_dist_p.shape[0] >= (n_x + n_z), \
-        #     f"array_dist_p 至少需要 {n_x + n_z} 个粒子！"
-        #
-        # # ==============================
-        # # 前 11 个：沿 x 偏移，z=0
-        # # ==============================
-        # for i in range(n_x):
-        #     pid = i
-        #     array_dist_p[pid, 0] += x_offsets[i]  # r 方向偏移（假设你的 0 列是 x/r）
-        #     # array_dist_p[pid, 2] = 0.0  # z 固定
-        #     # 纵向/横向速度不变（保持初始相同动量）
-        #
-        # # ==============================
-        # # 接下来的 11 个：沿 z 偏移，x=0
-        # # ==============================
-        # for j in range(n_z):
-        #     pid = n_x + j
-        #     # array_dist_p[pid, 0] = array_dist_p[0, 0]  # 同样的半径中心值
-        #     array_dist_p[pid, 2] += z_offsets[j]  # z 偏移
-        #     # 同样保持初始速度不变
-
-        # array_dist_p=array_dist_p[:pid+1,:]
-
-        array_dist_v = FFAG_ConversionTools().ConvertPrzek2Vrzek(array_dist_p)
-        # P, Ek_MeV to v, Etot_J
-        array_dist_v_boris = FFAG_ConversionTools().ConvertPrzek2Vrzek_boris(array_dist_p)
-        # P, Ek_MeV to v, vf
-
-        # 分配Global_ID
-        array_dist_v[:, FFAG_ManageBunchAttribute().Attribute['Global_ID']] = np.arange(np.shape(array_dist_p)[0])
-        array_dist_v_boris[:, FFAG_ManageBunchAttribute().Attribute['Global_ID']] = np.arange(np.shape(array_dist_p)[0])
-
-
-    # plt.figure()
-    # plt.scatter(array_dist_p[:, 0]*1000, array_dist_p[:, 1]*1000, s=2, color='b')
-    # plt.xlabel("r (mm)")
-    # plt.ylabel("pr (mrad)")
-
-    # plt.figure()
-    # plt.scatter(array_dist_p[:, 2]*1000, array_dist_p[:, 3]*1000, s=2, color='b')
-    # plt.xlabel("z (mm)")
-    # plt.ylabel("pz (mrad)")
-
-    # plt.figure()
-    # plt.scatter(array_dist_p[:, 0] * 1000, array_dist_p[:, 2] * 1000, s=2, color='b')
-    # plt.xlabel("r (mm)")
-    # plt.ylabel("z (mm)")
-
-    plt.figure()
-    plt.scatter(array_dist_p[:, 6], array_dist_p[:, 5], s=2)
-    plt.xlabel("injection time (ns)")
-    plt.ylabel("Ek (MeV)")
-    # plt.xlim([-200,1000])
-
-
-    plt.show()
+    # 每个 rank 只转换自己的粒子，且只创建所选求解器需要的状态。
+    if solver_type == 0:
+        array_dist_v = FFAG_ConversionTools().ConvertPrzek2Vrzek(array_dist_p_local)
+    else:
+        array_dist_v_boris = FFAG_ConversionTools().ConvertPrzek2Vrzek_boris(array_dist_p_local)
+    del array_dist_p_local
 
     # StepDump 配置
     dumps_manager = Dumps()
@@ -258,7 +271,13 @@ def main(config_file, restart_bunch=None):
     SEO_s_matrix, _ = build_seo_s_matrix(SEO_fi_axis, SEO_r_matrix, SEO_pr0_geom_matrix)
 
     GlobalParameters = FFAG_GlobalParameters()
-    BMap = load_bmap_auto(BmapPath, max_order)
+    # OPERA 三维 map 每节点共享一份；解析 map 保持原加载方式。
+    bmap_node_comm = None
+    if os.path.exists(os.path.join(BmapPath, 'config_Bmap.json')):
+        BMap = load_bmap_auto(BmapPath, max_order)
+    else:
+        bmap_node_comm = comm.Split_type(MPI.COMM_TYPE_SHARED, key=rank)
+        BMap = load_bmap_auto(BmapPath, max_order, shared_comm=bmap_node_comm)
 
     # 按 map 文件头的 gap_model 选择 E 场类（2026-08-07 恢复分派：
     # 此前固定使用 FFAG_EField_new，spiral map 被按解析模型错误解析，
@@ -291,7 +310,6 @@ def main(config_file, restart_bunch=None):
                                      config['Aperture']['Zmin'], config['Aperture']['Zmax'])
 
     # 初始化跟踪参数
-    t_start = config['track'].get('time_start', -200.0e-9)
     LocalParameters = dict()
     LocalParameters['stop_condition'] = config['track']['stop_condition']
     LocalParameters['time_step'] = config['track']['time_step']
@@ -300,18 +318,17 @@ def main(config_file, restart_bunch=None):
     LocalParameters['SC_type'] = config['SC']['SC_type']
     SC_grid_size = tuple(config['SC']['grid_size_rfz'])
     LocalParameters['SC_step'] = config['SC']['step']
-    solver_type = config['track']['solver_type']
 
-    if restart_bunch is not None:
-        t_start = array_dist_p[0, -1]
-    else:
+    if restart_bunch is None:
         # inj_phase = (EMap.acc_phi0 -
         #              (EMap.gap_azimuths[0]-Azimuth_start) * EMap.harmonic -
         #              (0-t_start)/SEO_inj[3] * (np.pi*2) * EMap.harmonic)
         inj_phase = calc_injection_rf_phase(EMap,Azimuth_start,t_start,SEO_inj[3],SEO_inj[0],gap_idx=0)
         # 创建 FFAG_Bunch 对象并注入粒子
-        array_dist_v[:, 9] = inj_phase
-        array_dist_v_boris[:, 9] = inj_phase
+        if solver_type == 0:
+            array_dist_v[:, 9] = inj_phase
+        else:
+            array_dist_v_boris[:, 9] = inj_phase
 
         # array_dist_v_boris[:, 1] *= -1
         # array_dist_v_boris[:, 3] *= -1
@@ -337,7 +354,9 @@ def main(config_file, restart_bunch=None):
     # #########################################################################
 
     if solver_type == 0:
-        BunchObj = FFAG_Bunch(array_dist_v, marcosize=BunchPara['ParticleDensity'], sc_grid_size=SC_grid_size, BunchType='RK4')
+        BunchObj = FFAG_Bunch(array_dist_v, marcosize=BunchPara['ParticleDensity'], sc_grid_size=SC_grid_size, BunchType='RK4',
+                              local_distribution=True)
+        del array_dist_v
         if config['SC']['enable_SC'] and config['SC']['SC_type'] == 1:
             BunchObj.enable_LSC = config['SC']['enable_LSC']
             BunchObj.SC_longitudinal_grid = {
@@ -365,7 +384,9 @@ def main(config_file, restart_bunch=None):
                                       GlobalParameters, LocalParameters)
 
     elif solver_type == 1:
-        BunchObj = FFAG_Bunch(array_dist_v_boris, marcosize=BunchPara['ParticleDensity'], sc_grid_size=SC_grid_size, BunchType='Boris')
+        BunchObj = FFAG_Bunch(array_dist_v_boris, marcosize=BunchPara['ParticleDensity'], sc_grid_size=SC_grid_size, BunchType='Boris',
+                              local_distribution=True)
+        del array_dist_v_boris
         if config['SC']['enable_SC'] and config['SC']['SC_type'] == 1:
             BunchObj.enable_LSC = config['SC']['enable_LSC']
             BunchObj.SC_longitudinal_grid = {
@@ -398,6 +419,15 @@ def main(config_file, restart_bunch=None):
                                             GlobalParameters, LocalParameters)
     else:
         raise ValueError("solver_type must be 0 or 1")
+
+    # 跟踪结束后再释放窗口；各 rank 先放下数组视图，再集体释放。
+    if bmap_node_comm is not None:
+        bmap_node_comm.Barrier()
+        BMap.br_map = BMap.bfi_map = BMap.bz_map = None
+        for window in BMap.shared_windows:
+            window.Unlock_all()
+            window.Free()
+        bmap_node_comm.Free()
 
 
 if __name__ == "__main__":
