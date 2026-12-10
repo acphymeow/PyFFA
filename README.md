@@ -1,5 +1,9 @@
 # PyFFA
 
+For the standard KV–Gaussian code-comparison case, see
+[`benchmark_OPALX/`](benchmark_OPALX/README.md): frozen input downloads,
+saved initial particles, a portable MPI launch, and first-100-turn tune analysis.
+
 PyFFA is a Python research code for fixed-field alternating-gradient (FFAG) accelerator simulation. It provides analytical and tabulated magnetic-field models, closed-orbit and optics calculations, RF acceleration, multiparticle tracking, painting injection, and three-dimensional or slice-by-slice space-charge solvers.
 
 ## Contents

@@ -1,0 +1,17 @@
+{
+  "source_commit": "a998c924c3a8b9153f2e9e9ac174be3995d34ab2",
+  "tracking_turns": 400,
+  "used_crossings": [
+    0,
+    100
+  ],
+  "recorded_particles": 25000,
+  "seed": 20261207,
+  "quantity": "Equal-turn phase-advance average; separate original/Hann FFT values retained.",
+  "paper_reproduction": false,
+  "acceptance": {
+    "max_abs_median_difference": 0.01,
+    "max_abs_quantile_difference": 0.02,
+    "max_quantile_W1": 0.01
+  }
+}

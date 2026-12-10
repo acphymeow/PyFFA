@@ -1,0 +1,175 @@
+{
+  "repository": "acphymeow/PyFFA",
+  "release": "opalx-kv-gaussian-inputs-v1",
+  "base_url": "https://github.com/acphymeow/PyFFA/releases/download/opalx-kv-gaussian-inputs-v1/",
+  "files": [
+    {
+      "path": "lattice/FD16/Bfi_order_0.npz",
+      "asset": "lattice__FD16__Bfi_order_0.npz",
+      "bytes": 50411486,
+      "sha256": "8b5a94c0b9201506f49bb78064fdb78e7e81d2e31f097cf2061f8b2222c46b60"
+    },
+    {
+      "path": "lattice/FD16/Bfi_order_1.npz",
+      "asset": "lattice__FD16__Bfi_order_1.npz",
+      "bytes": 50411486,
+      "sha256": "87d7f3dd057b4d570e40edc372bd48e3db29da0ab312d328744657d1b98c2daf"
+    },
+    {
+      "path": "lattice/FD16/Bfi_order_2.npz",
+      "asset": "lattice__FD16__Bfi_order_2.npz",
+      "bytes": 50411486,
+      "sha256": "909e619a8ce3bc2dfa66c8e4f12e30c6105416805c938be68cf490677ea6d487"
+    },
+    {
+      "path": "lattice/FD16/Br_order_0.npz",
+      "asset": "lattice__FD16__Br_order_0.npz",
+      "bytes": 50411484,
+      "sha256": "53c500e5385a52203777347291051a918c727105657c7f9da2b47898ce08c989"
+    },
+    {
+      "path": "lattice/FD16/Br_order_1.npz",
+      "asset": "lattice__FD16__Br_order_1.npz",
+      "bytes": 50411484,
+      "sha256": "63cf853b999b3038b9746bc3635e396530273eefe675ca0355ac41763dd03675"
+    },
+    {
+      "path": "lattice/FD16/Br_order_2.npz",
+      "asset": "lattice__FD16__Br_order_2.npz",
+      "bytes": 50411484,
+      "sha256": "c41ff9edd46f15170f8dc87496a2fe518cda5cb572ebe0316ec7e1c01fb3576e"
+    },
+    {
+      "path": "lattice/FD16/Bz_order_0.npz",
+      "asset": "lattice__FD16__Bz_order_0.npz",
+      "bytes": 50411484,
+      "sha256": "81e2059e9df9b543192cb9e3d21fd684235708070a571465908bd4c478c1bf00"
+    },
+    {
+      "path": "lattice/FD16/Bz_order_1.npz",
+      "asset": "lattice__FD16__Bz_order_1.npz",
+      "bytes": 50411484,
+      "sha256": "b163545747c3bc833c81fbd9d31b12cf504f22e339ff0517cdea8c9f7210efd2"
+    },
+    {
+      "path": "lattice/FD16/Bz_order_2.npz",
+      "asset": "lattice__FD16__Bz_order_2.npz",
+      "bytes": 50411484,
+      "sha256": "802ceca009e153eadc9e32ca9e40923b18184b0ff04375aedcb6e36f12b1d9e1"
+    },
+    {
+      "path": "lattice/FD16/config_Bmap.json",
+      "asset": "lattice__FD16__config_Bmap.json",
+      "bytes": 74307,
+      "sha256": "7b13fa4ce4d5055006e2b6a746513dcfd4a6f0b40ada541b2315b91864165ad9"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/AlphaFuncR.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__AlphaFuncR.txt",
+      "bytes": 457153,
+      "sha256": "fc9c30e2352b952baa1b4bcc0f8e701fe853495a3c2411cabe80d6eddf7210fd"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/AlphaFuncZ.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__AlphaFuncZ.txt",
+      "bytes": 462426,
+      "sha256": "3bab32605ed307c58da88b453c9fbf5569bf462df8c55a2b49bd750c9479af8f"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/BetaFuncR.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__BetaFuncR.txt",
+      "bytes": 450485,
+      "sha256": "10069ab4137751be932e5bb3f0275c58574828207c3374cfaa013614326bd98b"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/BetaFuncZ.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__BetaFuncZ.txt",
+      "bytes": 450485,
+      "sha256": "a1b28c5b19c236c0c289ae5ed25e1f2b5aa925a54f418b27262b731c8526deac"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/Bf.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__Bf.txt",
+      "bytes": 359633,
+      "sha256": "052d99bc8798ba6e95c23f6009c9a9cf95e9fd867d9e92ad3b150e919657c11b"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/Br.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__Br.txt",
+      "bytes": 361124,
+      "sha256": "70778ad9dc06eb77722b52580b8a398221c5510c1f48cf528ff7683049e18162"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/Bz.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__Bz.txt",
+      "bytes": 358607,
+      "sha256": "b8d00a5f8cc6c1c0c50a4dc181af8235da397cfbdee3fb793931a5c72a1aea78"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/config_SEO.json",
+      "asset": "lattice__FD16__resultsSEO_noError__config_SEO.json",
+      "bytes": 377,
+      "sha256": "c584696605751b58e7fad9e8d8d54492a4cfa21ac3ca6115713b0abe3ea90cb2"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/SEO_ini.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__SEO_ini.txt",
+      "bytes": 3781,
+      "sha256": "6a828730d67e64b801db44d5bbb73243097bf974d04c3c0c06d2fd60db38c4e3"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/SEO_pr.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__SEO_pr.txt",
+      "bytes": 2875639,
+      "sha256": "6343c402adce800f78e48884c17a24e67562b1d99dd5487fe1b30e04f81a8f06"
+    },
+    {
+      "path": "lattice/FD16/resultsSEO_noError/SEO_r.txt",
+      "asset": "lattice__FD16__resultsSEO_noError__SEO_r.txt",
+      "bytes": 2827832,
+      "sha256": "ff2a9f7ed2c77417e050a96b0e731d454744ef5ed2038d769a169869f57ec545"
+    },
+    {
+      "path": "rf/Ephi_coef.txt",
+      "asset": "rf__Ephi_coef.txt",
+      "bytes": 1127750,
+      "sha256": "9e108b51ee38ddf552aac88d56ad5996b331efbbcdc73b0a4ff5dfc65f54ecea"
+    },
+    {
+      "path": "rf/Er_coef.txt",
+      "asset": "rf__Er_coef.txt",
+      "bytes": 1149926,
+      "sha256": "d996c429dc789e97be4a5afab552d31f80161119df6663345dcd33d29c4aeaad"
+    },
+    {
+      "path": "rf/Ez_coef.txt",
+      "asset": "rf__Ez_coef.txt",
+      "bytes": 1150283,
+      "sha256": "8f1b4c20331d74276f19500eaa9859934802f787bd1564c6f4a2a7a11c0bc88e"
+    },
+    {
+      "path": "rf/FrequencyCurve_Lpaint_1.txt",
+      "asset": "rf__FrequencyCurve_Lpaint_1.txt",
+      "bytes": 462674,
+      "sha256": "ebd1c9769c3e4d469c83cfd882769119e30b5628c3da5be5a785d586ed28e77f"
+    },
+    {
+      "path": "initial/kv50_initial.txt",
+      "asset": "initial__kv50_initial.txt",
+      "bytes": 20510905,
+      "sha256": "b15591bdc7297ab4912443a0096a1c5dcd08e244ce2c32bf58d76960ddf350f5"
+    },
+    {
+      "path": "initial/kv70_initial.txt",
+      "asset": "initial__kv70_initial.txt",
+      "bytes": 20500500,
+      "sha256": "b4c9e80c46f65e986893d31bd45ba70609af6c75953fb6de6abffb318bf5ef8d"
+    },
+    {
+      "path": "initial/kv90_initial.txt",
+      "asset": "initial__kv90_initial.txt",
+      "bytes": 20498531,
+      "sha256": "f7be997ad0fa285d3988692e0e4ff097715b8a9f4410e83072dff82073d33e6c"
+    }
+  ]
+}

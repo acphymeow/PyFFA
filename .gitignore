@@ -61,6 +61,9 @@ tips.md
 *.pptx
 *.zip
 
+# Small frozen OPALX comparison tables; large inputs use versioned release assets.
+!benchmark_OPALX/reference_results/*.csv
+
 # Logs and temporary files
 *.log
 *.tmp

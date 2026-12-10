@@ -1,0 +1,64 @@
+{
+  "energy_MeV": 300.0,
+  "reference_period_ns": 365.64994991065544,
+  "circumference_m": 71.53432377,
+  "beta_rel": 0.652571778200761,
+  "speed_m_s": 195636097.40823695,
+  "slip_factor": -0.45981989740588247,
+  "period_polynomial_ns": [
+    0.0009370451191896637,
+    -0.3188457418791167,
+    365.6499499106554
+  ],
+  "gap_path_fractions": [
+    0.05564624487226505,
+    0.5556462447388373
+  ],
+  "drift_fractions": [
+    0.05564624487226505,
+    0.49999999986657223,
+    0.4443537552611627
+  ],
+  "RF_kV_per_gap": 50.0,
+  "RF_kV_total_per_turn": 100.0,
+  "synchronous_phase_deg": 0.0,
+  "harmonic": 1,
+  "synchrotron_tune": 0.0037253758599086182,
+  "synchrotron_period_turns": 268.42929078960896,
+  "bucket_half_height_MeV": 8.544418465213909,
+  "sigma_s_parent_m": 1.5,
+  "sigma_t_parent_ns": 7.667296679252021,
+  "sigma_E_parent_MeV": 0.5628751482681579,
+  "rho_t_E": -0.004549287292151494,
+  "covariance_t_ns_E_MeV": [
+    [
+      58.78743836766907,
+      -0.019633499080750974
+    ],
+    [
+      -0.019633499080750974,
+      0.3168284325379007
+    ]
+  ],
+  "linear_map": [
+    [
+      0.9996195857951005,
+      -0.31881958597747434
+    ],
+    [
+      0.001718243088870123,
+      0.9998325409508964
+    ]
+  ],
+  "twiss_alpha": 0.004549334368941303,
+  "twiss_beta_ns_per_MeV": 13.62180591080996,
+  "cut_radius_sigma": 4.0,
+  "source": "Actual SEO period derivative; two discrete 50 kV gaps; small-amplitude periodic covariance at phi=0",
+  "nonlinear_RF_map_check": {
+    "particles": 20000,
+    "turns": 400,
+    "max_relative_sigma_t_change": 0.007563271073295574,
+    "max_relative_sigma_E_change": 0.00755537219525837,
+    "scope": "RF-only 1D two-gap nonlinear map check; not a 3D SC tracking result"
+  }
+}

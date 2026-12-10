@@ -1,0 +1,5 @@
+inputs/lattice/
+inputs/rf/
+inputs/initial/
+output/
+__pycache__/
