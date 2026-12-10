@@ -1,0 +1,1214 @@
+{
+  "reference_commit": "ad6a8532cfe0c0e8b1ba60a817a444bc42612e51",
+  "core_sha256": {
+    "src/FFAG_Field.py": "bf649146caffac1841238820c49a065d525f2488e0dc0965d06d01d656ebd6d1",
+    "src/FFAG_Fringe.py": "31b2339dd6bda71c779ffc7b6e12928db57ac4be1dc6a4930a103aea02e32c35",
+    "src/FFAG_MathTools.py": "7742ebde27f1713146d7eeb4e6f45165838dec0e6e1a353176a166506d861cbe",
+    "src/FFAG_Utils.py": "1033e6e080f6a5676626ce4022c78e586240ce1754a2a3ef2c4d3f6eb6c62556",
+    "src/FFAG_track.py": "a70d61f9a46e4d7bcc1776e2862475bbdabee9f302ebf9b791a690ea8683f536",
+    "src/FFAG_RK4_Fused.py": "faf55cf05e70b33ab118ade867081c9fdac970e2150048cee926668c9d0b8615",
+    "src/FFAG_Field_Kernels.py": "ec37921aa8f4c6460ecfecb188e4921383b30037a9dbb74a2c3ed4dea1b140d4"
+  },
+  "field_rf_configurations": 28,
+  "mpi_validation_ranks": 2,
+  "steps_per_fixture": 40,
+  "sc_inputs": [
+    "zero",
+    "nonzero frozen fields"
+  ],
+  "validation_records": [
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 2.6469779601696886e-23,
+            "gap": 0.0,
+            "rhs": 2.384185791015625e-07,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 2.6469779601696886e-23,
+            "gap": 0.0,
+            "rhs": 2.384185791015625e-07,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 6.103515625e-05,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 6.103515625e-05,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 1.734723475976807e-18,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 1.734723475976807e-18,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 2.168404344971009e-19,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 2.168404344971009e-19,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 6.4849853515625e-05,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 6.4849853515625e-05,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 8.673617379884035e-19,
+            "gap": 0.0,
+            "rhs": 9.5367431640625e-07,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 8.673617379884035e-19,
+            "gap": 0.0,
+            "rhs": 9.5367431640625e-07,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 1.6940658945086007e-21,
+            "gap": 0.0,
+            "rhs": 3.0517578125e-05,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 1.6940658945086007e-21,
+            "gap": 0.0,
+            "rhs": 3.0517578125e-05,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 8.673617379884035e-19,
+            "gap": 0.0,
+            "rhs": 0.5,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 8.673617379884035e-19,
+            "gap": 0.0,
+            "rhs": 0.5,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 62,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 62,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 4.235164736271502e-22,
+            "gap": 0.0,
+            "rhs": 3.814697265625e-06,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 4.235164736271502e-22,
+            "gap": 0.0,
+            "rhs": 3.814697265625e-06,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 4.235164736271502e-22,
+            "gap": 0.0,
+            "rhs": 1.9073486328125e-06,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 4.235164736271502e-22,
+            "gap": 0.0,
+            "rhs": 1.9073486328125e-06,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 6.4849853515625e-05,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 6.4849853515625e-05,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 4.235164736271502e-22,
+            "gap": 0.0,
+            "rhs": 9.5367431640625e-07,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 4.235164736271502e-22,
+            "gap": 0.0,
+            "rhs": 9.5367431640625e-07,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 1.734723475976807e-18,
+            "gap": 0.0,
+            "rhs": 6.103515625e-05,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 1.734723475976807e-18,
+            "gap": 0.0,
+            "rhs": 6.103515625e-05,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 3.3881317890172014e-21,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 5.293955920339377e-23,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 5.293955920339377e-23,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    },
+    {
+      "mpi": 2,
+      "summary": {
+        "general": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        },
+        "fused": {
+          "arrays": 32,
+          "maximum_absolute_differences": {
+            "state": 0.0,
+            "r_m": 0.0,
+            "z_m": 0.0,
+            "vr_mps": 0.0,
+            "vz_mps": 0.0,
+            "fields": 0.0,
+            "gap": 0.0,
+            "rhs": 0.0,
+            "increment": 0.0
+          }
+        }
+      },
+      "failures": [],
+      "reference": "frozen independent production source before shared scalar extraction"
+    }
+  ],
+  "coupled": {
+    "checks": [
+      {
+        "LSC": false,
+        "max_difference_per_column": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "injection_loss_restart_and_dump_callbacks": "PASS"
+      },
+      {
+        "LSC": true,
+        "max_difference_per_column": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "injection_loss_restart_and_dump_callbacks": "PASS"
+      }
+    ],
+    "steps": 100,
+    "particles": 256,
+    "mpi": 2,
+    "field_order": 2,
+    "rf": "spiral plus second harmonic",
+    "SC_type": 1
+  },
+  "tracking": {
+    "cases": {
+      "general_SC_A": {
+        "wall_s": 81.893388904,
+        "seconds_per_1000": 20.473347226,
+        "actual_log_intervals_s": [
+          20.243510104715824,
+          20.06342075392604,
+          20.145398193970323
+        ],
+        "alive": 200000,
+        "initial_sha256": "d7b35d1e5eee82bd1ff55a3cfd84cdee58772a2330f1aad376f118931739ea80",
+        "fftw_wisdom_sha256": "d81e476fe91783ab5a3f63dc98484ed63b9c67653485f7d2aedcccde320ceae1",
+        "rk4_max_s": 52.13833181900026,
+        "sc_max_s": 20.324405705999883
+      },
+      "full_SC_A": {
+        "wall_s": 43.67267432,
+        "seconds_per_1000": 10.91816858,
+        "actual_log_intervals_s": [
+          10.6658989880234,
+          10.5839899238199,
+          10.54390474036336
+        ],
+        "alive": 200000,
+        "initial_sha256": "d7b35d1e5eee82bd1ff55a3cfd84cdee58772a2330f1aad376f118931739ea80",
+        "fftw_wisdom_sha256": "d81e476fe91783ab5a3f63dc98484ed63b9c67653485f7d2aedcccde320ceae1",
+        "rk4_max_s": 15.296610389999614,
+        "sc_max_s": 20.462697248000126
+      },
+      "full_SC_B": {
+        "wall_s": 43.64021983400001,
+        "seconds_per_1000": 10.910054958500002,
+        "actual_log_intervals_s": [
+          10.677493611350656,
+          10.504559924826026,
+          10.544999115169048
+        ],
+        "alive": 200000,
+        "initial_sha256": "d7b35d1e5eee82bd1ff55a3cfd84cdee58772a2330f1aad376f118931739ea80",
+        "fftw_wisdom_sha256": "d81e476fe91783ab5a3f63dc98484ed63b9c67653485f7d2aedcccde320ceae1",
+        "rk4_max_s": 15.311048664000396,
+        "sc_max_s": 20.338042868999935
+      },
+      "general_SC_B": {
+        "wall_s": 81.953655352,
+        "seconds_per_1000": 20.488413838,
+        "actual_log_intervals_s": [
+          20.297640902921557,
+          20.05897472985089,
+          20.16151841543615
+        ],
+        "alive": 200000,
+        "initial_sha256": "d7b35d1e5eee82bd1ff55a3cfd84cdee58772a2330f1aad376f118931739ea80",
+        "fftw_wisdom_sha256": "d81e476fe91783ab5a3f63dc98484ed63b9c67653485f7d2aedcccde320ceae1",
+        "rk4_max_s": 52.01037787600025,
+        "sc_max_s": 20.443875287000083
+      },
+      "prototype_SC_A": {
+        "wall_s": 38.586058109,
+        "seconds_per_1000": 9.64651452725,
+        "actual_log_intervals_s": [
+          9.489698151126504,
+          9.288124853745103,
+          9.274528788402677
+        ],
+        "alive": 200000,
+        "initial_sha256": "d7b35d1e5eee82bd1ff55a3cfd84cdee58772a2330f1aad376f118931739ea80",
+        "fftw_wisdom_sha256": "d81e476fe91783ab5a3f63dc98484ed63b9c67653485f7d2aedcccde320ceae1",
+        "rk4_max_s": 11.340809433000008,
+        "sc_max_s": 20.435755645000008
+      }
+    },
+    "numerical_comparison": {
+      "general_SC_A": {
+        "bitwise_equal": true,
+        "max_r_m": 0.0,
+        "max_z_m": 0.0,
+        "max_vr_mps": 0.0,
+        "max_vz_mps": 0.0,
+        "max_energy_J": 0.0,
+        "max_azimuth_rad": 0.0,
+        "max_rf_phase_rad": 0.0,
+        "sc_relative_L2": 0.0,
+        "rms_r_m": 0.0,
+        "rms_z_m": 0.0
+      },
+      "full_SC_A": {
+        "bitwise_equal": true,
+        "max_r_m": 0.0,
+        "max_z_m": 0.0,
+        "max_vr_mps": 0.0,
+        "max_vz_mps": 0.0,
+        "max_energy_J": 0.0,
+        "max_azimuth_rad": 0.0,
+        "max_rf_phase_rad": 0.0,
+        "sc_relative_L2": 0.0,
+        "rms_r_m": 0.0,
+        "rms_z_m": 0.0
+      },
+      "full_SC_B": {
+        "bitwise_equal": true,
+        "max_r_m": 0.0,
+        "max_z_m": 0.0,
+        "max_vr_mps": 0.0,
+        "max_vz_mps": 0.0,
+        "max_energy_J": 0.0,
+        "max_azimuth_rad": 0.0,
+        "max_rf_phase_rad": 0.0,
+        "sc_relative_L2": 0.0,
+        "rms_r_m": 0.0,
+        "rms_z_m": 0.0
+      },
+      "general_SC_B": {
+        "bitwise_equal": true,
+        "max_r_m": 0.0,
+        "max_z_m": 0.0,
+        "max_vr_mps": 0.0,
+        "max_vz_mps": 0.0,
+        "max_energy_J": 0.0,
+        "max_azimuth_rad": 0.0,
+        "max_rf_phase_rad": 0.0,
+        "sc_relative_L2": 0.0,
+        "rms_r_m": 0.0,
+        "rms_z_m": 0.0
+      },
+      "prototype_SC_A": {
+        "bitwise_equal": false,
+        "max_r_m": 2.149409539242697e-10,
+        "max_z_m": 2.599897406738161e-10,
+        "max_vr_mps": 0.04009432718157768,
+        "max_vz_mps": 0.05336569924838841,
+        "max_energy_J": 1.1934665275491652e-22,
+        "max_azimuth_rad": 2.752686967255613e-12,
+        "max_rf_phase_rad": 0.0,
+        "sc_relative_L2": 1.0840285373536686e-06,
+        "rms_r_m": 1.0268526483678797e-11,
+        "rms_z_m": 1.0557148908117809e-11
+      }
+    },
+    "general_mean_s": 81.923522128,
+    "full_mean_s": 43.656447077,
+    "speedup": 1.8765503748737413,
+    "full_vs_prototype": 0.8838570404261942,
+    "scope": "50 MPI, 200k particles, 4000 steps, Enge M0, transverse SC, RF off"
+  },
+  "byte_equality": {
+    "fifty_rank_state_hashes_equal": {
+      "general_SC_B": true,
+      "full_SC_A": true,
+      "full_SC_B": true
+    },
+    "coupled_arrays_byte_equal": 12
+  },
+  "limits": [
+    "short consistency and performance checks; no new long-term tune/DA/loss validation",
+    "timing corresponds to Enge M0, RF off, transverse SC, one node, 50 MPI"
+  ],
+  "standalone_reference": "tools/tool_prepare_rk4_reference.py"
+}

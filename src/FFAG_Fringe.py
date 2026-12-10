@@ -5,6 +5,7 @@ Coefficients have shape (2,6): entrance/exit, each ordered c0..c5.
 The linear choice (0,1,0,0,0,0) reproduces the original sigmoid exactly.
 """
 
+from FFAG_Field_Kernels import enge_value_derivative, enge_profile_scalar, analytical_field_scalar
 from math import comb
 
 import numba as nb
@@ -24,30 +25,8 @@ def read_fringe_config(bmap):
     return model, np.ascontiguousarray(coefficients)
 
 
-@nb.njit
-def enge_value_derivative(eta, coefficients):
-    p, dp = coefficients[-1], 0.0
-    for j in range(len(coefficients)-2, -1, -1):
-        dp = dp*eta+p
-        p = p*eta+coefficients[j]
-    e = np.exp(-abs(p))
-    small = e/(1+e)
-    value = small if p >= 0 else 1-small
-    return value, -small*(1-small)*dp
 
 
-@nb.njit
-def enge_profile_scalar(u, geometry, coefficients):
-    value, derivative = 0.0, 0.0
-    for j in range(len(geometry)):
-        x0, x1, width, strength, sign = geometry[j]
-        scale = width/16.0
-        left, dleft = enge_value_derivative((x0-u)/scale, coefficients[0])
-        right, dright = enge_value_derivative((u-x1)/scale, coefficients[1])
-        amplitude = abs(strength)*sign
-        value += amplitude*left*right
-        derivative += amplitude*(-dleft*right+left*dright)/scale
-    return value, derivative
 
 
 @nb.njit
@@ -60,25 +39,13 @@ def enge_profile_01(u, geometry, coefficients):
 
 
 @nb.njit(parallel=True)
-def enge_bfields_njit(r, fi, z, inj, alive, bz, br, bt, s_poly, ds_poly,
-                      b0, field_index, nsectors, geometry, coefficients):
+def enge_bfields_njit(r, fi, z, inj, alive, bz, br, bt, s_poly, ds_poly, b0, field_index, nsectors, geometry, coefficients):
+
     period = 2*np.pi/nsectors
     for i in nb.prange(r.size):
-        if inj[i] != 1 or alive[i] != 1:
-            continue
-        phase, dphase = 0.0, 0.0
-        for c in s_poly:
-            phase = phase*r[i]+c
-        for c in ds_poly:
-            dphase = dphase*r[i]+c
-        u = fi[i]-phase
-        u -= period*np.floor(u/period)
-        f, fp = enge_profile_scalar(u, geometry, coefficients)
-        a = b0*r[i]**field_index
-        ap = b0*field_index*r[i]**(field_index-1) if field_index != 0 else 0.0
-        bz[i] = a*f
-        br[i] = (ap*f-a*fp*dphase)*z[i]
-        bt[i] = a*fp/r[i]*z[i]
+        if inj[i] == 1 and alive[i] == 1:
+            bz[i], br[i], bt[i] = analytical_field_scalar(r[i], fi[i], z[i],
+                b0, field_index, period, s_poly, ds_poly, geometry, coefficients, 1)
 
 
 class EngeFringeParameters(list):

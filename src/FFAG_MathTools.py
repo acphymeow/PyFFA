@@ -1,3 +1,4 @@
+from FFAG_Field_Kernels import higher_order_scalar, electric_map_scalar, spiral_gap_scalar, motion_scalar
 import numpy as np
 import math
 import copy
@@ -1100,180 +1101,26 @@ def Bilinear_interp_2D_vect_uniform_3var(
     return values1[:N], values2[:N], values3[:N], out_flags[:N]
 
 @njit()
-def Bilinear_interp_2D_vect_uniform_3fields(
-    X0, dX, NX,
-    Y0, dY, NY,
-    Er_map, Ezcoef_map, Ephi_map,
-    Xi, Yi, Zi,
-    rf_amp,
-    Er_values, Ez_values, Ephi_values,
-    out_flags
-):
-    """
-    对等间距二维网格做三张图的联合双线性插值，并直接完成：
-        Er   -> rf_amp * Er
-        Ez   -> rf_amp * (Ezcoef * z)
-        Ephi -> rf_amp * Ephi
+def Bilinear_interp_2D_vect_uniform_3fields(X0, dX, NX, Y0, dY, NY, Er_map, Ezcoef_map, Ephi_map, Xi, Yi, Zi, rf_amp, Er_values, Ez_values, Ephi_values, out_flags):
 
-    参数
-    ----
-    X0, dX, NX : x=r 网格定义
-    Y0, dY, NY : y=phi 网格定义
-
-    Er_map, Ezcoef_map, Ephi_map : 2D ndarray, shape=(NX, NY)
-
-    Xi, Yi : 插值点 (r, phi)
-    Zi     : 插值点 z，用于 Ez = z * Ezcoef
-    rf_amp : 总体幅值系数
-
-    Er_values, Ez_values, Ephi_values : 输出数组，预先分配
-    out_flags : 越界标记，预先分配；1 表示该点越界
-
-    返回
-    ----
-    Er_values, Ez_values, Ephi_values, out_flags
-    """
-    N = Xi.shape[0]
-
-    for k in range(N):
-        out_flags[k] = 0
-
-        x = Xi[k]
-        y = Yi[k]
-        z = Zi[k]
-
-        i = int(np.floor((x - X0) / dX))
-        j = int(np.floor((y - Y0) / dY))
-
-        if i < 0:
-            i = 0
-            out_flags[k] = 1
-        elif i >= NX - 1:
-            i = NX - 2
-            out_flags[k] = 1
-
-        if j < 0:
-            j = 0
-            out_flags[k] = 1
-        elif j >= NY - 1:
-            j = NY - 2
-            out_flags[k] = 1
-
-        xx0 = X0 + i * dX
-        yy0 = Y0 + j * dY
-
-        tx = (x - xx0) / dX
-        ty = (y - yy0) / dY
-
-        w00 = (1.0 - tx) * (1.0 - ty)
-        w01 = (1.0 - tx) * ty
-        w10 = tx * (1.0 - ty)
-        w11 = tx * ty
-
-        # ---- Er ----
-        er00 = Er_map[i,     j    ]
-        er01 = Er_map[i,     j + 1]
-        er10 = Er_map[i + 1, j    ]
-        er11 = Er_map[i + 1, j + 1]
-
-        er_val = w00 * er00 + w01 * er01 + w10 * er10 + w11 * er11
-
-        # ---- Ezcoef ----
-        ez00 = Ezcoef_map[i,     j    ]
-        ez01 = Ezcoef_map[i,     j + 1]
-        ez10 = Ezcoef_map[i + 1, j    ]
-        ez11 = Ezcoef_map[i + 1, j + 1]
-
-        ezcoef_val = w00 * ez00 + w01 * ez01 + w10 * ez10 + w11 * ez11
-
-        # ---- Ephi ----
-        ef00 = Ephi_map[i,     j    ]
-        ef01 = Ephi_map[i,     j + 1]
-        ef10 = Ephi_map[i + 1, j    ]
-        ef11 = Ephi_map[i + 1, j + 1]
-
-        ephi_val = w00 * ef00 + w01 * ef01 + w10 * ef10 + w11 * ef11
-
-        # ---- 直接完成物理缩放 ----
-        Er_values[k]   = rf_amp * er_val
-        Ez_values[k]   = rf_amp * ezcoef_val * z
-        Ephi_values[k] = rf_amp * ephi_val
-
-    return Er_values[:N], Ez_values[:N], Ephi_values[:N], out_flags[:N]
+    for i in range(len(Xi)):
+        Er_values[i], Ez_values[i], Ephi_values[i], out_flags[i] = electric_map_scalar(
+            Xi[i], Yi[i], Zi[i], X0, dX, NX, Y0, dY, NY,
+            Er_map, Ezcoef_map, Ephi_map, rf_amp)
+    return Er_values[:len(Xi)], Ez_values[:len(Xi)], Ephi_values[:len(Xi)], out_flags[:len(Xi)]
 
 
 @njit
-def interpolate_spiral_emap_unique_gap_kernel(
-    r, fi, z,
-    gap_azimuths,
-    rf_amp,
-    r0, dr, nr,
-    phi0, dphi, nphi,
-    Er_map, Ezcoef_map, Ephi_map,
-    Er_out, Ez_out, Ephi_out,
-    HitCount,
-    tmp_phi, tmp_flag
-):
-    """
-    每个点只命中一个 gap 的纯空间版本：
+def interpolate_spiral_emap_unique_gap_kernel(r, fi, z, gap_azimuths, rf_amp, r0, dr, nr, phi0, dphi, nphi, Er_map, Ezcoef_map, Ephi_map, Er_out, Ez_out, Ephi_out, HitCount, tmp_phi, tmp_flag):
 
-    1. 不考虑 RF 时间相位
-    2. 整圈只保留真实存在的物理 gap
-    3. 假设不同 gap 的窗口不重叠
-    4. 每个点最多命中一个 gap；一旦命中即停止查找
-    5. 直接输出真实 Ez，而不是 Ez/z
-
-    HitCount:
-        -1 : 未命中任何 gap
-        >=0: 命中的 gap 编号（0,1,2,...）
-    """
-    npt = r.shape[0]
-    ngap = gap_azimuths.shape[0]
-
-    phi_min = phi0
-    phi_max = phi0 + dphi * (nphi - 1)
-
-    # --------------------------------------------------
-    # 第一步：先为每个点找到唯一命中的 gap，并得到局部 phi
-    # --------------------------------------------------
-    for i in range(npt):
-        Er_out[i] = 0.0
-        Ez_out[i] = 0.0
-        Ephi_out[i] = 0.0
-
-        HitCount[i] = -1     # 默认未命中
-
-        for igap in range(ngap):
-            phi_local, inside = shift_to_nearest_window(
-                fi[i] - gap_azimuths[igap], phi_min, phi_max
-            )
-
-            if inside:
-                tmp_phi[i] = phi_local
-                HitCount[i] = igap
-                break
-
-    # --------------------------------------------------
-    # 第二步：对所有已命中的点只做一次联合插值
-    # --------------------------------------------------
-    Bilinear_interp_2D_vect_uniform_3fields(
-        r0, dr, nr,
-        phi0, dphi, nphi,
-        Er_map, Ezcoef_map, Ephi_map,
-        r, tmp_phi, z,
-        rf_amp,
-        Er_out, Ez_out, Ephi_out,
-        tmp_flag
-    )
-
-    # --------------------------------------------------
-    # 第三步：若插值失败（例如 r 越界），则回退为未命中状态
-    # --------------------------------------------------
-    for i in range(npt):
-        if HitCount[i] < 0:
-            Er_out[i] = 0.0
-            Ez_out[i] = 0.0
-            Ephi_out[i] = 0.0
+    for i in range(len(r)):
+        er, ez, ef, gap, local, flag = spiral_gap_scalar(r[i], fi[i], z[i],
+            gap_azimuths, rf_amp, r0, dr, nr, phi0, dphi, nphi,
+            Er_map, Ezcoef_map, Ephi_map)
+        Er_out[i], Ez_out[i], Ephi_out[i], HitCount[i] = er, ez, ef, gap
+        if gap >= 0:
+            tmp_phi[i] = local
+            tmp_flag[i] = flag
             # HitCount[i] = -1
 
 
@@ -1300,55 +1147,12 @@ def shift_to_nearest_window(phi, phi_min, phi_max):
 
 
 @njit(parallel=True, fastmath=True)
-def Bmap_add_all_orders(
-        X0, dX, NX,
-        Y0, dY, NY,
-        Bz_stack, Bfi_stack, Br_stack,      # shape (max_order+1, NX, NY)
-        Xi, Yi, Zi,                        # 粒子坐标 (N,)
-        max_order,
-        out_Bz, out_Bfi, out_Br            # shape (N,) —— 累加到这里
-):
-    N = Xi.shape[0]
+def Bmap_add_all_orders(X0, dX, NX, Y0, dY, NY, Bz_stack, Bfi_stack, Br_stack, Xi, Yi, Zi, max_order, out_Bz, out_Bfi, out_Br):
 
-    for k in prange(N):
-        # -------- 网格索引 --------
-        x = Xi[k];  y = Yi[k]
-        i = int((x - X0) / dX)
-        j = int((y - Y0) / dY)
-        if i < 0: i = 0
-        elif i >= NX-1: i = NX-2
-        if j < 0: j = 0
-        elif j >= NY-1: j = NY-2
-
-        # -------- 权重 --------
-        tx = (x - (X0 + i*dX)) / dX
-        ty = (y - (Y0 + j*dY)) / dY
-        w00 = (1.0-tx)*(1.0-ty); w01 = (1.0-tx)*ty
-        w10 = tx*(1.0-ty);       w11 = tx*ty
-        i1, j1 = i+1, j+1
-
-        # -------- z 幂递推 --------
-        z     = Zi[k]
-        z2    = z * z
-        z_even = z2          # 对应 order=1 的 z^(2)
-        z_odd  = z_even * z  #            z^(3)
-
-        # -------- 遍历所有阶次 --------
-        for n in range(1, max_order+1):
-            bz  = (w00*Bz_stack [n, i , j ] + w01*Bz_stack [n, i , j1] +
-                   w10*Bz_stack [n, i1, j ] + w11*Bz_stack [n, i1, j1])
-            bfi = (w00*Bfi_stack[n, i , j ] + w01*Bfi_stack[n, i , j1] +
-                   w10*Bfi_stack[n, i1, j ] + w11*Bfi_stack[n, i1, j1])
-            br  = (w00*Br_stack [n, i , j ] + w01*Br_stack [n, i , j1] +
-                   w10*Br_stack[n, i1, j ] + w11*Br_stack[n, i1, j1])
-
-            out_Bz [k] += bz  * z_even
-            out_Bfi[k] += bfi * z_odd
-            out_Br [k] += br  * z_odd
-
-            if n != max_order:          # 递推到下一阶
-                z_even *= z2            # z^(2(n+1))
-                z_odd  *= z2            # z^(2(n+1)+1)
+    for i in prange(len(Xi)):
+        out_Bz[i], out_Br[i], out_Bfi[i] = higher_order_scalar(
+            Xi[i], Yi[i], Zi[i], X0, dX, NX, Y0, dY, NY,
+            Bz_stack, Bfi_stack, Br_stack, max_order, out_Bz[i], out_Br[i], out_Bfi[i])
 
 
 
@@ -2367,69 +2171,23 @@ def UpdataPreStepNjit(PreStep_Fi, PreStepMat, LocalBunch, Malloc_Step_SurviveFla
 
 # @profile
 @njit(parallel=True)
-def RK4_equations_of_motion_njit(
-    r, z, fi,
-    rdot, zdot, Etotal_J,
-    E_r, E_z, E_fi, Esc_r, Esc_z, Esc_fi,
-    B_r, B_z, B_fi, RF_Phase,
-    Inj_flag, Survive_flag,
-    q, c, E0_J,
-    dxdt, dRF_phase,
-    rf_shift, malloc_RFGap_index,
-    apply_RF=False, fields_are_modulated=False):
+def RK4_equations_of_motion_njit(r, z, fi, rdot, zdot, Etotal_J, E_r, E_z, E_fi, Esc_r, Esc_z, Esc_fi, B_r, B_z, B_fi, RF_Phase, Inj_flag, Survive_flag, q, c, E0_J, dxdt, dRF_phase, rf_shift, malloc_RFGap_index, apply_RF=False, fields_are_modulated=False):
 
-    Np = r.shape[0]
-    for i in prange(Np):
-
+    for i in prange(len(r)):
         if Inj_flag[i] != 1 or Survive_flag[i] != 1:
-            # 跳过未注入或未存活粒子，位置/速度不变
-            # dxdt[i, 0] = 0.0
-            # dxdt[i, 1] = 0.0
-            # dxdt[i, 2] = 0.0
-            # dxdt[i, 3] = 0.0
-            # dxdt[i, 4] = 0.0
-            # dxdt[i, 5] = 0.0
-            dxdt[i, 9] = dRF_phase
+            dxdt[i,9] = dRF_phase
             continue
-
-        # gamma = Etotal_J[i] / E0_J
-        # beta = np.sqrt(1 - 1 / (gamma ** 2))
-        # v = beta * c
-        # fidot = np.sqrt(v ** 2 - rdot[i] ** 2 - zdot[i] ** 2) / r[i]
-
-        inv_gamma2 = (E0_J / Etotal_J[i]) ** 2  # 代替 1 / gamma**2
-        beta2 = 1.0 - inv_gamma2  # β²
-        v2 = beta2 * (c * c)  # v²
-        vperp2 = v2 - rdot[i] ** 2 - zdot[i] ** 2
-        fidot = np.sqrt(vperp2) / r[i]
-
-        sin_RF = 0.0
+        factor = 0.0
         if apply_RF:
-            sin_RF = 1.0 if fields_are_modulated else np.sin(RF_Phase[i] + rf_shift[malloc_RFGap_index[i]])
-
-        # 电场处理
-        Ez_tot = E_z[i] * sin_RF
-        Er_tot = E_r[i] * sin_RF
-        Efi_tot = E_fi[i] * sin_RF
-
-        Ez_tot += Esc_z[i]
-        Er_tot += Esc_r[i]
-        Efi_tot += Esc_fi[i]
-
-        # Ez_tot += z[i] * 2.0e7
-
-        E_dot_v = rdot[i] * Er_tot + (r[i] * fidot) * Efi_tot + zdot[i] * Ez_tot
-
-        dxdt[i, 0] = rdot[i]
-        dxdt[i, 1] = (r[i] * fidot * fidot + q * c ** 2 / Etotal_J[i] * (Er_tot - r[i] * fidot * B_z[i] + zdot[i] * B_fi[i])
-                      - q * rdot[i] / Etotal_J[i] * E_dot_v)
-        dxdt[i, 2] = zdot[i]
-        dxdt[i, 3] = (q * c ** 2 / Etotal_J[i] * (Ez_tot + r[i] * fidot * B_r[i] - rdot[i] * B_fi[i])
-                      - q * zdot[i] / Etotal_J[i] * E_dot_v)
-        dxdt[i, 4] = fidot
-        dxdt[i, 5] = q * E_dot_v
-
-        dxdt[i, 9] = dRF_phase
+            factor = 1.0 if fields_are_modulated else np.sin(RF_Phase[i]+rf_shift[malloc_RFGap_index[i]])
+        er = E_r[i]*factor+Esc_r[i]
+        ez = E_z[i]*factor+Esc_z[i]
+        ef = E_fi[i]*factor+Esc_fi[i]
+        values = motion_scalar(r[i], rdot[i], zdot[i], Etotal_J[i], er, ez, ef,
+                              B_z[i], B_r[i], B_fi[i], q, c, E0_J, dRF_phase)
+        columns = (0,1,2,3,4,5,9)
+        for j in range(7):
+            dxdt[i,columns[j]] = values[j]
 
 
 @njit(parallel=True)

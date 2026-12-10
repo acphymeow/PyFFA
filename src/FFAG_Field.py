@@ -1,3 +1,4 @@
+from FFAG_Field_Kernels import analytical_field_scalar, opera_field_scalar, harmonics_scalar, kicker_scalar
 import numpy as np
 import re
 import matplotlib.pyplot as plt
@@ -1725,98 +1726,15 @@ def binomial_Manually(n, k):
 
 
 @nb.njit(parallel=True)
-# @profile
-def GetBfields_Njit(r, fi, z, Inj_flag, Survive_flag,
-                    Bz, Br, Bfi,
-                    s_rad_poly, s_rad_poly_prime,
-                    B0, k_value,
-                    Nsectors,
-                    convex_params_2d):
-    """
-    r, fi               : (N,)  ndarray
-    s_rad_poly[*]       : 1-D  ndarray  (最高次 最低次)
-    s_rad_poly_prime[*] : 1-D  ndarray  (P' 系数，同上)
-    convex_params_2d    : (M,5) ndarray [[x0,x1,W0,y01,y02], ...]
-    返回:
-        Bz, Br, Bfi ── 每个都是 (N,) ndarray
-    """
+def GetBfields_Njit(r, fi, z, Inj_flag, Survive_flag, Bz, Br, Bfi, s_rad_poly, s_rad_poly_prime, B0, k_value, Nsectors, convex_params_2d):
 
-    N      = r.size
-    # Bz     = np.zeros_like(r)
-    # Br     = np.zeros_like(r)
-    # Bfi    = np.zeros_like(r)
-
-    sector_period = 2.0 * np.pi / Nsectors
-    M             = convex_params_2d.shape[0]
-
-    for i in nb.prange(N):                       # 并行遍历每个粒子
-        # 判断是否已注入 + 存活
-        if Inj_flag[i] != 1 or Survive_flag[i] != 1:
-            continue  # 跳过
-
-        ri  = r[i]
-        fii = fi[i]
-        zi = z[i]
-
-        # ---------- (1) P(ri) 及其导数 ----------
-        val  = 0.0
-        for a in s_rad_poly:
-            val = val * ri + a
-        spiral_azimuth = val
-
-        val  = 0.0
-        for a in s_rad_poly_prime:
-            val = val * ri + a
-        spiral_azimuth_prime = val
-
-        # ---------- (2) B0 · r^k 及其一阶导数 ----------
-        if k_value == 0.0:
-            B0r     = B0
-            B0r_p   = 0.0
-        else:
-            B0r     = B0 * ri ** k_value
-            B0r_p   = B0 * k_value * ri ** (k_value - 1)
-
-        # ---------- (3) 周期性平移 ----------
-        fi_shift = fii - spiral_azimuth
-        fi_shift -= sector_period * np.floor(fi_shift / sector_period)
-
-        # ---------- (4) 计算 B0F 与 B0F' ----------
-        B0F       = 0.0
-        B0F_prime = 0.0
-
-        for j in range(M):
-            x0  = convex_params_2d[j, 0]
-            x1  = convex_params_2d[j, 1]
-            W0  = convex_params_2d[j, 2]
-            y01 = convex_params_2d[j, 3]
-            y02 = convex_params_2d[j, 4]
-
-            y_convex = y02 * np.abs(y01)       # 这里 y_flat = 0
-
-            k_sig = 16.0 / W0                  # 斜率
-
-            # --- 两个 sigmoids ---
-            s1 = 1.0 / (1.0 + np.exp(-k_sig * (fi_shift - x0)))
-            s2 = 1.0 / (1.0 + np.exp( k_sig * (fi_shift - x1)))  # 注意 -k
-            # s1 = 0.0
-            # s2 = 0.0
-
-            # --- 原函数值 ---
-            y_local = y_convex * s1 * s2
-            B0F += y_local
-
-            # --- 一阶导数:  y' = y_convex·(s1' s2 + s1 s2') ---
-            s1_prime =  k_sig * s1 * (1.0 - s1)
-            s2_prime = -k_sig * s2 * (1.0 - s2)
-            y_local_p = y_convex * (s1_prime * s2 + s1 * s2_prime)
-            B0F_prime += y_local_p
-
-        # ---------- (5) 三个分量 ----------
-        Bz[i]  = B0r * B0F
-        Bfi[i] = B0r * B0F_prime / ri * zi
-        Br[i]  = (B0r_p * B0F - B0r * B0F_prime * spiral_azimuth_prime) * zi
-
+    period = 2.0*np.pi/Nsectors
+    coefficients = np.empty((2,0))
+    for i in nb.prange(r.size):
+        if Inj_flag[i] == 1 and Survive_flag[i] == 1:
+            Bz[i], Br[i], Bfi[i] = analytical_field_scalar(
+                r[i], fi[i], z[i], B0, k_value, period, s_rad_poly,
+                s_rad_poly_prime, convex_params_2d, coefficients, 0)
     return Bz, Br, Bfi
 
 # @nb.njit(parallel=True, fastmath=True)
@@ -1940,209 +1858,33 @@ def map_global_phi_to_table_njit(fi, phi_min, sector_period, phi_table):
 
 
 @nb.njit(parallel=True)
-def interpolate_3d_table_field_njit(r, phi, z, Inj_flag, Survive_flag,
-                                    r0, dr, nr,
-                                    phi0, dphi, nphi,
-                                    y0, dy, ny,
-                                    br_map, bfi_map, bz_map,
-                                    Bz_out, Br_out, Bfi_out):
-    n = r.shape[0]
+def interpolate_3d_table_field_njit(r, phi, z, Inj_flag, Survive_flag, r0, dr, nr, phi0, dphi, nphi, y0, dy, ny, br_map, bfi_map, bz_map, Bz_out, Br_out, Bfi_out):
 
-    for p in nb.prange(n):
-        if Inj_flag[p] != 1 or Survive_flag[p] != 1:
-            Bz_out[p] = 0.0
-            Br_out[p] = 0.0
-            Bfi_out[p] = 0.0
-            continue
-
-        rp = r[p]
-        phip = phi[p]
-        zp = z[p]
-
-        # The tracking field is defined only through the outermost OPERA
-        # radial plane.  Do not clamp particles beyond the map to the last
-        # radial slice: outside r_max all three field components are zero.
-        if rp > r0 + dr * (nr - 1):
-            Bz_out[p] = 0.0
-            Br_out[p] = 0.0
-            Bfi_out[p] = 0.0
-            continue
-
-        sign_z = 1.0
-        if zp < 0.0:
-            sign_z = -1.0
-            zp = -zp
-
-        ir = int((rp - r0) / dr)
-        if ir < 0:
-            ir = 0
-            tr = 0.0
-        elif ir >= nr - 1:
-            ir = nr - 2
-            tr = 1.0
-        else:
-            tr = (rp - (r0 + ir * dr)) / dr
-
-        ip = int((phip - phi0) / dphi)
-        if ip < 0:
-            ip = 0
-            tp = 0.0
-        elif ip >= nphi - 1:
-            ip = nphi - 2
-            tp = 1.0
-        else:
-            tp = (phip - (phi0 + ip * dphi)) / dphi
-
-        iy = int((zp - y0) / dy)
-        if iy < 0:
-            iy = 0
-            ty = 0.0
-        elif iy >= ny - 1:
-            iy = ny - 2
-            ty = 1.0
-        else:
-            ty = (zp - (y0 + iy * dy)) / dy
-
-        ir1 = ir + 1
-        ip1 = ip + 1
-        iy1 = iy + 1
-
-        wr0 = 1.0 - tr
-        wr1 = tr
-        wp0 = 1.0 - tp
-        wp1 = tp
-        wy0 = 1.0 - ty
-        wy1 = ty
-
-        br_val = 0.0
-        bfi_val = 0.0
-        bz_val = 0.0
-
-        for yy in range(2):
-            if yy == 0:
-                iyq = iy
-                wy = wy0
-            else:
-                iyq = iy1
-                wy = wy1
-
-            for rr in range(2):
-                if rr == 0:
-                    irq = ir
-                    wr = wr0
-                else:
-                    irq = ir1
-                    wr = wr1
-
-                for pp in range(2):
-                    if pp == 0:
-                        ipq = ip
-                        wp = wp0
-                    else:
-                        ipq = ip1
-                        wp = wp1
-
-                    w = wy * wr * wp
-                    br_val += w * br_map[iyq, irq, ipq]
-                    bfi_val += w * bfi_map[iyq, irq, ipq]
-                    bz_val += w * bz_map[iyq, irq, ipq]
-
-        Br_out[p] = sign_z * br_val
-        Bfi_out[p] = sign_z * bfi_val
-        Bz_out[p] = bz_val
-
-
-@nb.njit()
-def bharmonics_kernel_1d(r_arr, phi_arr, z_arr,
-                          m_arr, amp_arr, phase_arr,
-                          rmin_arr, rmax_arr,
-                          Bz_out, Br_out, Bfi_out):
-    """
-    同时计算：
-      Bz_h  =  A cos(m phi + phase)
-      Br_h  =  z * dB/dr        ≈ 0  (当前模型)
-      Bfi_h = (z/r) * dB/dphi  = -(z/r) * m A sin(...)
-    """
-    N = r_arr.shape[0]
-    Nh = m_arr.shape[0]
-
-    for i in range(N):
-        r = r_arr[i]
-        phi = phi_arr[i]
-        z = z_arr[i]
-
-        if r <= 0.0:
-            continue
-
-        Bz = 0.0
-        Br = 0.0
-        Bfi = 0.0
-
-        for k in range(Nh):
-            if rmin_arr[k] <= r <= rmax_arr[k]:
-                m = m_arr[k]
-                A = amp_arr[k]
-                ph = phase_arr[k]
-
-                c = np.cos(m * phi + ph)
-                # s = np.sin(m * phi + ph)
-
-                # Bz (0 阶)
-                Bz += A * c
-
-                # Br (一阶) —— 当前 r 无关模型 → 0
-                # Br += z * dB/dr  = 0
-
-                # Bfi (一阶，关键)
-                # Bfi += -(z / r) * m * A * s
-
-        Bz_out[i] += Bz
-        Br_out[i] += Br
-        Bfi_out[i] += Bfi
-
-
-@nb.njit()
-def bump_kicker_kernel_1d(r_arr, phi_arr, z_arr,
-                          Inj_flag, Survive_flag,
-                          phi_start_arr, phi_span_arr,
-                          rmin_arr, rmax_arr,
-                          Bz_arr, Br_arr, Bfi_arr,
-                          Bz_out, Br_out, Bfi_out):
-    """
-    Add hard-edge local kicker fields using global azimuth coordinates.
-
-    The azimuth test is periodic over a full turn but is not repeated for each
-    lattice sector. z_arr is accepted for a field-adder interface consistent
-    with other magnetic sources; this hard-edge model has no vertical cutoff.
-    """
-    N = r_arr.shape[0]
-    Nk = phi_start_arr.shape[0]
-    two_pi = 2.0 * np.pi
-
-    for i in range(N):
+    for i in nb.prange(r.size):
         if Inj_flag[i] != 1 or Survive_flag[i] != 1:
-            continue
+            Bz_out[i], Br_out[i], Bfi_out[i] = 0.0, 0.0, 0.0
+        else:
+            Bz_out[i], Br_out[i], Bfi_out[i] = opera_field_scalar(
+                r[i], phi[i], z[i], r0, dr, nr, phi0, dphi, nphi,
+                y0, dy, ny, br_map, bfi_map, bz_map)
 
-        r = r_arr[i]
-        phi = phi_arr[i]
 
-        Bz = 0.0
-        Br = 0.0
-        Bfi = 0.0
+@nb.njit()
+def bharmonics_kernel_1d(r_arr, phi_arr, z_arr, m_arr, amp_arr, phase_arr, rmin_arr, rmax_arr, Bz_out, Br_out, Bfi_out):
 
-        for k in range(Nk):
-            if r < rmin_arr[k] or r > rmax_arr[k]:
-                continue
+    for i in range(len(r_arr)):
+        Bz_out[i] += harmonics_scalar(r_arr[i], phi_arr[i], z_arr[i],
+            m_arr, amp_arr, phase_arr, rmin_arr, rmax_arr)
 
-            dphi = phi - phi_start_arr[k]
-            dphi = dphi - two_pi * np.floor(dphi / two_pi)
 
-            if 0.0 <= dphi <= phi_span_arr[k]:
-                Bz += Bz_arr[k]
-                Br += Br_arr[k]
-                Bfi += Bfi_arr[k]
+@nb.njit()
+def bump_kicker_kernel_1d(r_arr, phi_arr, z_arr, Inj_flag, Survive_flag, phi_start_arr, phi_span_arr, rmin_arr, rmax_arr, Bz_arr, Br_arr, Bfi_arr, Bz_out, Br_out, Bfi_out):
 
-        Bz_out[i] += Bz
-        Br_out[i] += Br
-        Bfi_out[i] += Bfi
+    for i in range(len(r_arr)):
+        if Inj_flag[i] == 1 and Survive_flag[i] == 1:
+            bz, br, bt = kicker_scalar(r_arr[i], phi_arr[i], phi_start_arr,
+                phi_span_arr, rmin_arr, rmax_arr, Bz_arr, Br_arr, Bfi_arr)
+            Bz_out[i] += bz
+            Br_out[i] += br
+            Bfi_out[i] += bt
 

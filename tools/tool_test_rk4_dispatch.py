@@ -142,7 +142,7 @@ with tempfile.TemporaryDirectory(prefix='pyffa_rk4_dispatch_') as temporary:
     cases = []
     for name, field in [('Enge M0', enge), ('sigmoid', sigmoid),
                         ('Enge M2', high_order), ('OPERA 3D', opera_field)]:
-        cases.append((name, parameters(field, freq), name == 'Enge M0'))
+        cases.append((name, parameters(field, freq), True))
     for name in ['RF', 'second harmonic', 'magnetic errors', 'kicker']:
         gp = parameters(enge, freq)
         if name in ['RF', 'second harmonic']:
@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory(prefix='pyffa_rk4_dispatch_') as temporary:
             gp.AddBumpKickers(FFAG_BumpKickerField([
                 dict(phi_start_deg=359., phi_span_deg=2., BL_Tm=.002, L_eff_m=.2,
                      sign=-1., rmin_m=10.8, rmax_m=12.2)], True))
-        cases.append((name, gp, False))
+        cases.append((name, gp, True))
 
     baseline = {}
     original_fused = track.rk4_step_fused
@@ -200,8 +200,9 @@ with tempfile.TemporaryDirectory(prefix='pyffa_rk4_dispatch_') as temporary:
     gp.Emap.EnableFlag = True
     with patch.object(track, 'rk4_step_fused', wraps=original_fused) as fused:
         actual = run(gp, state, solver=solver)
-    check('reused solver: RF rechecked', fused.call_count == 0 and
-          np.array_equal(actual, run(gp, state, general=True)))
+    check('reused solver: RF enabled in fused path', fused.call_count == 20 and
+          np.allclose(actual[:,[0,2,4,9]], run(gp, state, general=True)[:,[0,2,4,9]],
+                      rtol=2.e-12, atol=2.e-10))
 
     # Custom equations must not be replaced by the specialized particle RHS.
     def custom_rhs(t, state, gp, *buffers):

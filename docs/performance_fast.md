@@ -1,19 +1,27 @@
 # RK4 and space-charge performance branch
 
-This branch packages the validated performance version. It is intended for review as a separate feature branch. RK4 automatically selects the fused or original general-purpose step according to the configured physics.
+This branch packages the validated performance version. It is intended for review as a separate feature branch. The complete built-in time-domain RK4 now uses the modular fused kernel; see [the current guide](rk4_fusion.md).
 
 ## Supported tracking paths
 
-The fused RK4 step currently requires analytical Enge fields with `max_order=0`, RF acceleration disabled, and magnetic errors/kickers disabled. All six entrance and exit Enge coefficients are used. Other configurations automatically use the original general-purpose RK4; physical effects are not disabled to enter the fast path. The specialized kernel retains explicit checks when called directly. RF phase advances even with acceleration disabled. Boris propagation remains separate and unchanged.
+The complete fused time-domain RK4 supports sigmoid/Enge analytical fields,
+all loaded Taylor orders, OPERA 3D maps, fixed/spiral RF, second harmonics,
+magnetic errors, kickers and the existing frozen-per-step SC interface.
+There is no longer an M=0/RF-off eligibility restriction. SEO/Twiss angular
+integration and custom Python RHS callbacks retain the general RK4 path.
+Existing configuration files need no new switch. Geometry and field
+coefficients are prepared as fixed settings for each tracking run.
 
-RF acceleration, second-harmonic cavities, higher-order analytical fields, sigmoid fields, OPERA 3D maps, magnetic errors and kickers use the original four-stage RK4 calculation. Custom RHS callbacks also use that calculation. Existing configuration files need no new switch. The selection is checked for each step, and a different Bmap object or particle-array shape rebuilds the fused preparation. Field geometry and coefficients must remain fixed during a tracking run, as in the benchmark.
+The latest validation and timing results are in
+[benchmarks/rk4_full](../benchmarks/rk4_full/README.md). The timing evidence
+below records earlier experiments and is not the latest complete-kernel timing.
 
 ## Changes
 
 - Generate/read the global initial distribution on rank 0 and distribute local particles. Convert only the selected solver's state representation; release unused full arrays.
 - Allow the bunch constructor to accept an already local distribution. The coordinate conventions and columns are retained.
 - Share immutable OPERA 3D magnetic maps once per node, with explicit MPI window cleanup.
-- Fuse four RK4 stages, analytical Enge field evaluation and the equations of motion in Numba. Each stage still evaluates the field at its own intermediate position; this is not a frozen-magnetic-field approximation. Space-charge columns 10/11/12 remain frozen within each RK4 step, as before. No fastmath or C++ is introduced.
+- Fuse four RK4 stages and built-in field/equation evaluation in Numba using shared single-particle functions. Each stage still evaluates the field at its own intermediate position; this is not a frozen-magnetic-field approximation. Space-charge columns 10/11/12 remain frozen within each RK4 step, as before. No C++ is introduced; the prior high-order interpolation fastmath setting is retained in its original scope.
 - Remove large SC multiplication temporaries, one redundant float32 copy, and zero initialization of field grids which are completely overwritten. Keep required density initialization and the protective kernel copy.
 - Use `Reduce_scatter` to give each rank a subset of longitudinal slices. Compute only those slice FFTs, then `Allgatherv` complete rho, potential and transverse fields to retain the original return interface.
 - Rebuild the Green kernel from the current dx/dz on every SC update. The FFT plan can be reused; the physical kernel cannot be frozen across changing grids.

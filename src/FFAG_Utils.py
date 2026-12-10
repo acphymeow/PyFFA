@@ -1,3 +1,4 @@
+from FFAG_Field_Kernels import fixed_gap_scalar
 import numpy as np
 import os
 import shutil
@@ -982,54 +983,13 @@ def point_in_convex_polygon_batch(r, fi, polygon, x_min, x_max, y_min, y_max):
 
 
 @njit(parallel=True)
-def emap_kernel(r, fi,
-                acc_Etot, theta_n,
-                poly_x, poly_y,
-                box_x_min, box_x_max,
-                box_y_min, box_y_max,
-                Er, Efi, Ez, Malloc_RF_shift, gap_index):
-    """
-    对每个粒子判定是否落在当前 gap 的凸多边形内：
-    若在内 → 计算 Δθ 并写 Er/Efi，Malloc_RF_shift 记为 gap_index
-    若不在 → 不写任何数组（由调用方负责预先清零）。
-             注意：多 gap 叠加调用时，绝不能在未命中时清零，
-             否则会把前一个 gap 写入的场抹掉（2026-08-07 修复的
-             电压减半 bug 就是这个原因）。
-    """
-    Nv = poly_x.shape[0]
-    Np = r.shape[0]
+def emap_kernel(r, fi, acc_Etot, theta_n, poly_x, poly_y, box_x_min, box_x_max, box_y_min, box_y_max, Er, Efi, Ez, Malloc_RF_shift, gap_index):
 
-    for k in prange(Np):
-
-        # -------- 极坐标 → (x,y) ----------
-        x = r[k] * np.cos(fi[k])
-        y = r[k] * np.sin(fi[k])
-
-        # -------- 包围盒快速排斥 ----------
-        if (x < box_x_min or x > box_x_max or
-            y < box_y_min or y > box_y_max):
-            continue
-
-        # -------- 凸多边形同侧法 ----------
-        inside = True
-        prev   = 0.0
-        for j in range(Nv):
-            x0 = poly_x[j];       y0 = poly_y[j]
-            x1 = poly_x[(j+1)%Nv];y1 = poly_y[(j+1)%Nv]
-
-            cross = (x1 - x0)*(y - y0) - (y1 - y0)*(x - x0)
-            if j == 0:
-                prev = cross
-            elif cross * prev < 0.0:   # 符号变 → 在边界外
-                inside = False
-                break
-
-        if inside:
-            dtheta   = theta_n - fi[k]
-            Er[k]    = acc_Etot * np.cos(dtheta)
-            Efi[k]   = acc_Etot * np.sin(dtheta)
-            Ez[k] = 0.0
-            Malloc_RF_shift[k] = gap_index
+    for i in prange(len(r)):
+        er, ez, ef, hit = fixed_gap_scalar(r[i], fi[i], acc_Etot, theta_n,
+            poly_x, poly_y, box_x_min, box_x_max, box_y_min, box_y_max)
+        if hit:
+            Er[i], Ez[i], Efi[i], Malloc_RF_shift[i] = er, ez, ef, gap_index
 
 # @njit(parallel=True)
 # def emap_kernel(r, fi,
