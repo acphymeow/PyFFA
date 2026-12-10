@@ -1,0 +1,87 @@
+{
+  "Aperture": {
+    "Rmax": 12.3,
+    "Rmin": 10.3,
+    "Zmax": 0.14,
+    "Zmin": -0.14,
+    "enable": true
+  },
+  "BmapAndSEO": {
+    "SEO_FileName": "resultsSEO_noError",
+    "maps": "inputs/lattice/FD16",
+    "max_order": 2
+  },
+  "BunchPara": {
+    "InjTimeNanoSec": 0,
+    "LongitudeDEk": 2.2515005930726315,
+    "LongitudeDistType": "gauss",
+    "LongitudeT": 30.669186717008085,
+    "ParticleDensity": 104000000.0,
+    "ParticleNum": 200000,
+    "TransverseDistType": "kv",
+    "TransverseREmit": 70.0,
+    "TransverseZEmit": 70.0
+  },
+  "DumpPara": {
+    "modules": []
+  },
+  "Emap": {
+    "enable": true,
+    "maps": "inputs/rf/FrequencyCurve_Lpaint_1.txt"
+  },
+  "Paint": {
+    "Curve": "",
+    "MaxBunchNum": 1,
+    "TimeInterval": 365.64994,
+    "enable": false
+  },
+  "SC": {
+    "SC_type": 1,
+    "enable_SC": true,
+    "grid_size_rfz": [
+      128,
+      128,
+      128,
+      12
+    ],
+    "step": 20,
+    "enable_LSC": false,
+    "slice_method": "largest_gap_h1",
+    "halo_slices": 4,
+    "core_fraction": 0.995,
+    "occupied_buckets": 1,
+    "histogram_bins": 2048,
+    "smooth_sigma_bins": 1.5,
+    "gap_density_fraction": 0.03,
+    "minimum_gap_bins": 4
+  },
+  "check": {
+    "CheckBunch": false,
+    "PlotRMS": [
+      1.5,
+      1.5,
+      4
+    ]
+  },
+  "config": {
+    "MPI_process_num": 1,
+    "date": 1776737444.6693141,
+    "thread_num": 4
+  },
+  "track": {
+    "solver_type": 1,
+    "start_EkMeV": 300.0,
+    "start_azimuth": 0.0,
+    "stop_condition": {
+      "max_stepsN": 90000000,
+      "max_time": 7.440976480681839e-06,
+      "max_turn": 21.0
+    },
+    "time_start": -2.0000000000000002e-07,
+    "time_step": 2e-11
+  },
+  "BumpKicker": {
+    "enable": false,
+    "kickers": []
+  }
+}

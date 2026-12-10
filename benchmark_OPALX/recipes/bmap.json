@@ -1,0 +1,50 @@
+{
+  "Bmap": {
+    "B0_max_T": 1.65,
+    "NSector": 16,
+    "R0_m": 12.0,
+    "SpiralAngle_deg": 49.973388,
+    "Type": "SCALE",
+    "fringe_width_1": [
+      0,
+      1.17,
+      0,
+      1.17,
+      0
+    ],
+    "interval_1": [
+      0.25,
+      0.2625911111111111,
+      0.10611333333333334,
+      0.13129555555555555,
+      0.25
+    ],
+    "k_value": 7.630003,
+    "orbital_freq_MHz": 4.5,
+    "positive_or_negative_1": [
+      0,
+      1.0,
+      0,
+      -0.465074,
+      0
+    ],
+    "rmin_max_step_m": [
+      10.8,
+      12.2,
+      0.001
+    ],
+    "theta_step_rad": 8.726646259971648e-05,
+    "fringe_model": "sigmoid"
+  },
+  "BzInfo": {
+    "IsoCoef": null,
+    "IsoError": null
+  },
+  "config": {
+    "expand_order": 2
+  },
+  "machine": {
+    "energy_ext": 600,
+    "energy_inj": 300
+  }
+}
