@@ -67,6 +67,8 @@ For a scheduled multi-core node, `OPALX_SEO_RANKS=17` selects one rank for each
 energy in the 280–600 MeV, 20 MeV scan. Do not invoke the outer preparation script
 under mpirun: it launches MPI only for the SEO stage. Magnetic-map generation
 uses the core generator's eight worker processes.
+Generation subprocesses use one Numba thread per process to avoid nested thread
+pools inside the MPI SEO solver.
 
 ## Track and analyze
 

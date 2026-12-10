@@ -29,7 +29,9 @@ def main():
         verify();print('Generated inputs already verified.');return
     S.INPUTS.mkdir(parents=True,exist_ok=True)
     logs=S.INPUTS/'logs';logs.mkdir(exist_ok=True)
-    env=dict(os.environ,MPLBACKEND='Agg',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1')
+    # SEO is already parallel across MPI ranks; nested Numba pools oversubscribe
+    # the node and make the small orbit interpolation kernels much slower.
+    env=dict(os.environ,MPLBACKEND='Agg',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',NUMBA_NUM_THREADS='1',PYTHONUNBUFFERED='1')
     env['PYTHONPATH']=os.pathsep.join((str(S.REPOSITORY/'src'),str(S.REPOSITORY/'examples'),str(S.ROOT)))
     b=json.loads((S.ROOT/'recipes/bmap.json').read_text())
     assert b['Bmap']['Type']=='SCALE'
