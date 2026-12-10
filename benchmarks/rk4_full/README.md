@@ -67,3 +67,7 @@ the Git-pinned reference has identical numerical ASTs for the relevant modules.
 
 Large raw logs, arrays, maps, private machine paths and development experiments
 are excluded from Git. See [the full implementation guide](../../docs/rk4_fusion.md).
+
+## Subsequent finite-turn regression
+
+See [the 512-turn DA/tune record](../rk4_longterm/README.md) for additional no-SC long-tracking checks of this exact numerical source. Long SC tune was stopped at the user's request and is not claimed as completed. The original short-test and timing conditions above remain unchanged.

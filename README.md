@@ -279,6 +279,8 @@ The tracker dispatches the RF model from the map header: `fixed` uses `FFAG_EFie
 - `solver_type = 0`: fourth-order Runge-Kutta, fourth-order single-step accuracy, not symplectic.
 - `solver_type = 1`: Boris pusher, second-order single-step accuracy and symplectic.
 
+Built-in time-domain RK4 uses the [modular fused kernel](docs/rk4_fusion.md), with the existing configuration and SC interfaces. See the [512-turn DA/tune regression](benchmarks/rk4_longterm/README.md) and [performance guide](docs/performance_fast.md) for measured scope and limits.
+
 The simulation stops when any configured limit in `max_stepsN`, `max_turn`, or `max_time` is reached. Tracking starts from `track.time_start`.
 
 ### Space charge

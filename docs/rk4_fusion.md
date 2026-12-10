@@ -63,3 +63,7 @@ python tools/tool_compare_rk4_reference.py --directory OUTPUT --mpi 1
 最终验收已完成：node115、50 MPI、20万粒子、4000步、相同横向SC及FFTW计划、Enge M=0/RF关闭条件下，通用RK4平均81.9235s，完整融合平均43.6564s，加速1.87655倍。四轮全部粒子末态逐位相同。旧专用原型单次38.5861s；完整版本本次慢约13.14%。计时排除JIT预热，不应推广为所有RF/高阶组合的速度保证。
 
 公开验证摘要与复现入口见 [benchmarks/rk4_full/README.md](../benchmarks/rk4_full/README.md)。完整原始日志、粒子数组和机器路径不纳入 Git。性能数值对应最终源码哈希，不能引用失败中间版或专用原型的数字代替。
+
+## DA / tune 长程回归
+
+2026-12-10 完成 sigmoid/六系数 Enge、M=2、300/600 MeV 的 512 圈时间 RK4 对照，以及旧 main 的 200 圈标准角度 DA 对照。采样存活分类与 DA 网格边界一致，详细 tune 和坐标差异见[长期回归记录](../benchmarks/rk4_longterm/README.md)。长期 SC tune 按用户要求跳过；不将部分运行或历史不同源码的跟踪当作本次长程 SC 验收。

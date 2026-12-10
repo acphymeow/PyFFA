@@ -1,6 +1,6 @@
 # RK4 and space-charge performance branch
 
-This branch packages the validated performance version. It is intended for review as a separate feature branch. The complete built-in time-domain RK4 now uses the modular fused kernel; see [the current guide](rk4_fusion.md).
+This guide describes the tracking performance implementation and its validation evidence. The complete built-in time-domain RK4 now uses the modular fused kernel; see [the current guide](rk4_fusion.md).
 
 ## Supported tracking paths
 
@@ -61,3 +61,5 @@ mpiexec -n 2 python tools/tool_test_lsc_switch.py
 ```
 
 The small performance evidence summary is in `benchmarks/performance_fast/validation_summary.json`. Machine-specific data, raw particle arrays, maps, credentials, large logs and cancelled experiments are not part of this commit.
+
+The additional finite-turn [DA/tune regression](../benchmarks/rk4_longterm/README.md) compares the complete modular kernel against independent older source snapshots. Long SC tune was skipped at the user's request; its partial runs are excluded.
