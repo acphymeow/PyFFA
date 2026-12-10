@@ -50,11 +50,13 @@ def main():
         ids=[round(i*(S.MACROPARTICLES-1)/(S.RECORDED_PARTICLES-1)) for i in range(S.RECORDED_PARTICLES)]
         cfg['DumpPara']['modules']=[dict(type='PositionDump',start_time=cfg['track']['time_start'],end_time=(S.TURNS+.25)*period,num_particles_to_dump_global=ids,dump_azimuth=[30.],save_folder=str(S.CASE/'output/Tune_Dump'))]
         for turn in sorted(set([0,min(10,max(0,int(S.TURNS)-1)),max(0,int(S.TURNS)-1)])):
-            cfg['DumpPara']['modules'].append(dict(type='PositionDumpBunch',start_time=turn*period,end_time=(turn+1)*period,dump_azimuth=[90.],save_folder=str(S.CASE/f'output/Bunch_Turn{turn}')))
+            cfg['DumpPara']['modules'].append(dict(type='PositionDumpBunch',start_time=turn*period,end_time=min(turn+1,S.TURNS+.25)*period,dump_azimuth=[90.],save_folder=str(S.CASE/f'output/Bunch_Turn{turn}')))
         (S.CASE/'config_track.json').write_text(json.dumps(cfg,indent=2)+'\n')
         commit=subprocess.check_output(['git','-C',str(S.REPOSITORY),'rev-parse','HEAD'],text=True).strip()
         import scipy,numba,mpi4py,pyfftw
+        core_imports={name:str(Path(module.__file__).resolve().relative_to(S.REPOSITORY)) for name,module in sys.modules.items() if name.startswith('FFAG_') and hasattr(module,'__file__')}
         record=dict(commit=commit,macro_particles=S.MACROPARTICLES,total_protons=S.TOTAL_PROTONS,emittance=S.EMITTANCE,analysis_turns=S.TURNS,mpi_ranks=comm.size,python=sys.version,numpy=np.__version__,scipy=scipy.__version__,numba=numba.__version__,mpi4py=mpi4py.__version__,pyfftw=pyfftw.__version__,MPI=MPI.Get_library_version(),source_hashes={str(p.relative_to(S.REPOSITORY)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in ('src','examples') for p in sorted((S.REPOSITORY/folder).glob('*.py'))},input_manifest_sha256=hashlib.sha256((S.ROOT/'inputs/manifest.json').read_bytes()).hexdigest(),initial_sha256=next(r['sha256'] for r in manifest['files'] if r['path']==f'initial/kv{S.EMITTANCE}_initial.txt'))
+        record['core_imports']=core_imports
         (S.CASE/'run_record.json').write_text(json.dumps(record,indent=2)+'\n')
         print('BENCHMARK_START',json.dumps(dict(commit=commit,case=S.EMITTANCE,turns=S.TURNS,mpi=comm.size)),flush=True)
     comm.Barrier()
