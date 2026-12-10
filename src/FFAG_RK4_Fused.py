@@ -92,7 +92,9 @@ def fused_increment(state, dt, q, c, rest_energy, field, rf_rates,
 def rk4_step_fused(self, func, t, state, dt, gp, bz, br, bt,
                    ez, er, ef, phi_mod, gap_index, dxdt,
                    survived_local, lost_local):
-    if not hasattr(self, '_rk4_fused_increment'):
+    if (not hasattr(self, '_rk4_fused_increment')
+            or self._rk4_fused_bmap is not gp.Bmap
+            or self._rk4_fused_increment.shape != state.shape):
         bmap = gp.Bmap
         if bmap.field_type != 'analytical' or bmap.fringe_model != 'enge' or bmap.max_order != 0:
             raise ValueError('融合RK4当前要求解析Enge场、max_order=0')
@@ -109,6 +111,7 @@ def rk4_step_fused(self, func, t, state, dt, gp, bz, br, bt,
         self._rk4_fused_field = (bmap.B0, bmap.k_value, 2*np.pi/bmap.Nsectors,
                                 bmap.s_rad_polynomial, bmap.s_rad_polynomial_prime,
                                 geometry, entrance, exit)
+        self._rk4_fused_bmap = bmap
         self._rk4_fused_increment = np.zeros_like(state)
     rates = tuple(gp.Emap.Interpolation1D_freq_curve(stage_t)[0]*2*np.pi
                   for stage_t in (t, t+.5*dt, t+.5*dt, t+dt))

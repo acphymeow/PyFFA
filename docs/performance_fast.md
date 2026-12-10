@@ -1,12 +1,12 @@
 # RK4 and space-charge performance branch
 
-This branch packages the validated performance version. It is intended for review as a separate feature branch, not as an unrestricted replacement for every tracking configuration.
+This branch packages the validated performance version. It is intended for review as a separate feature branch. RK4 automatically selects the fused or original general-purpose step according to the configured physics.
 
 ## Supported tracking paths
 
-The fused RK4 step currently requires analytical Enge fields with `max_order=0`, RF acceleration disabled, and magnetic errors/kickers disabled. All six entrance and exit Enge coefficients are used. Unsupported combinations raise an explicit error; physical effects are not silently disabled. RF phase advances even with acceleration disabled. Boris propagation remains separate and unchanged.
+The fused RK4 step currently requires analytical Enge fields with `max_order=0`, RF acceleration disabled, and magnetic errors/kickers disabled. All six entrance and exit Enge coefficients are used. Other configurations automatically use the original general-purpose RK4; physical effects are not disabled to enter the fast path. The specialized kernel retains explicit checks when called directly. RF phase advances even with acceleration disabled. Boris propagation remains separate and unchanged.
 
-For other RK4 configurations, retain the existing general-purpose implementation rather than assuming this specialized kernel supports them.
+RF acceleration, second-harmonic cavities, higher-order analytical fields, sigmoid fields, OPERA 3D maps, magnetic errors and kickers use the original four-stage RK4 calculation. Custom RHS callbacks also use that calculation. Existing configuration files need no new switch. The selection is checked for each step, and a different Bmap object or particle-array shape rebuilds the fused preparation. Field geometry and coefficients must remain fixed during a tracking run, as in the benchmark.
 
 ## Changes
 
@@ -30,7 +30,9 @@ MPI float32 reduction order changes in the slice-distributed SC path. Bitwise eq
 
 ## Evidence and limits
 
-The same source files were validated on one dual-socket Xeon Gold 6258R node with 50 MPI ranks, one thread per rank, 200,000 particles, analytical Enge M=0, a 128^3 SC grid, dt=0.02 ns, SC updates every 20 steps, local LSC disabled, and RF/kickers/errors disabled.
+The compatibility repair is checked by `tools/tool_test_rk4_dispatch.py`: 56 checks passed at each of one and two MPI ranks in an isolated source snapshot. Synthetic 20-step cases cover all fallback categories, custom callbacks, solver reuse and frozen nonzero SC input columns. Fallback states match the existing general RK4 bitwise; fused states meet the existing numerical tolerances. These are RK4 compatibility checks, not a new SC solver benchmark or long-term validation. The historical timing results below predate the dispatch repair; performance was not remeasured for this repair.
+
+Before the compatibility repair, the performance source was validated on one dual-socket Xeon Gold 6258R node with 50 MPI ranks, one thread per rank, 200,000 particles, analytical Enge M=0, a 128^3 SC grid, dt=0.02 ns, SC updates every 20 steps, local LSC disabled, and RF/kickers/errors disabled.
 
 Four 4000-step ABBA runs compared fused RK4 plus array-optimized replicated SC with the slice-distributed version. Mean wall time was 60.121 s versus 38.104 s, or 15.030 versus 9.526 s per 1000 steps: 1.578x additional speedup. All particles survived. Maximum final radial/vertical position differences were 2.883/2.761 nm; first-particle-field relative L2 difference was 1.507e-6. Each version's two repeats had bitwise-identical final states. Results were rechecked from complete final arrays and source hashes.
 
@@ -45,6 +47,7 @@ Source `SetEnvCmd.sh` on Linux or `SetEnvCmd.ps1` on PowerShell to add src/examp
 ```bash
 source ./SetEnvCmd.sh
 python examples/main_track.py --help
+python tools/tool_test_rk4_dispatch.py
 mpiexec -n 1 python tools/tool_test_lsc_switch.py
 mpiexec -n 2 python tools/tool_test_lsc_switch.py
 ```

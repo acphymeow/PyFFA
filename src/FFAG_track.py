@@ -87,9 +87,28 @@ class FFAG_RungeKutta:
                         Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt,
                         SurvivedNum_Local, LostNum_Local,):
 
-        return rk4_step_fused(self, func, t, r, h, GlobalParameters,
-                              Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect,
-                              malloc_RFGap_index, dxdt, SurvivedNum_Local, LostNum_Local)
+        # 只对已支持的生产RHS使用融合内核，其余配置保留通用RK4。
+        if func is FunctionForAccelerationBunch_dt:
+            bmap = GlobalParameters.Bmap
+            if (bmap.field_type == 'analytical'
+                    and bmap.fringe_model == 'enge' and bmap.max_order == 0
+                    and not GlobalParameters.Emap.EnableFlag
+                    and GlobalParameters.Emap.second_harmonic is None
+                    and not GlobalParameters.BHarmonics.enable_flag
+                    and (GlobalParameters.BumpKickers is None
+                         or not GlobalParameters.BumpKickers.enable_flag)):
+                return rk4_step_fused(self, func, t, r, h, GlobalParameters,
+                                      Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect,
+                                      malloc_RFGap_index, dxdt,
+                                      SurvivedNum_Local, LostNum_Local)
+
+        k1_temp, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep = func(t, r, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)
+        k1 = h * k1_temp
+        k2 = h * func(t + 0.5 * h, r + 0.5 * k1, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
+        k3 = h * func(t + 0.5 * h, r + 0.5 * k2, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
+        k4 = h * func(t + h, r + k3, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
+
+        return (k1 + 2 * k2 + 2 * k3 + k4) / 6, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep
 
 
     # @profile
