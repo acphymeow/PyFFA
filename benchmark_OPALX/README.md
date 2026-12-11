@@ -83,6 +83,72 @@ spread about 0.56191 MeV. Parent and sample rms values differ. RF covariance
 matching is a small-amplitude approximation; the beam is not a self-consistent
 6D SC equilibrium. Zero synchronous phase does not mean RF is off.
 
+### Longitudinal initial state for an OPALX comparison
+
+Use the same longitudinal parent distribution for all three transverse
+emittances. Energy spread below means **rms kinetic-energy spread**, not a full
+width, FWHM, or relative momentum spread.
+
+| Quantity at the injection section (azimuth 0) | Value |
+|---|---:|
+| Reference kinetic energy | 300 MeV |
+| Parent sigma_s | 1.5 m |
+| Parent sigma_t | 7.667296679252021 ns |
+| Parent sigma_Ek | **0.5628751482681614 MeV** |
+| Parent correlation rho(t, Delta_Ek) | −0.004549287292151523 |
+| Truncation | Normalized 2D radius <=4 |
+| Energy projection's absolute cutoff | abs(Delta_Ek) <=2.251500593072646 MeV |
+| Actual 200,000-particle sample sigma_s | 1.4937389903234 m |
+| Actual sample sigma_Ek | **0.5619058569216349 MeV** |
+
+The parent parameters define the generator. Do not replace them with the
+finite-sample rms values: truncation and statistical sampling account for their
+difference. The quoted energy cutoff is a projection bound, not a rectangular
+cut applied independently to time and energy.
+
+To generate the same distribution shape in another code, draw independent
+standard-normal variables a,b, retaining only a*a+b*b <=16, and set
+
+```text
+Delta_t [ns] = 7.667296679252021 * a
+Delta_Ek [MeV] = 0.5628751482681614 *
+                (rho*a + sqrt(1-rho*rho)*b)
+rho = -0.004549287292151523
+Ek = 300 + Delta_Ek
+```
+
+The PyFFA generator uses NumPy RandomState(20261207) for this sampling.
+Independent generators in two codes need not produce identical particles from
+the same integer seed. For a particle-by-particle comparison, generate once and
+translate the same uncompressed ASCII sample, preserving particle IDs.
+
+Here positive Delta_t means a **later arrival** at the injection section.
+For an arrival-distance convention define s_arr=+v0*Delta_t, with
+v0=195636097.40823695 m/s (convert ns to seconds). If the receiving code instead
+uses a simultaneous spatial coordinate positive toward the bunch head, use
+s_head=−v0*Delta_t; the sign of the longitudinal position–energy correlation
+then reverses. Check the receiving code's coordinate convention rather than
+copying the sign of rho unchanged. The ASCII file is an injection-time
+distribution, not a simultaneous snapshot. The expressions above use the
+reference speed; an exactly simultaneous 6D snapshot requires propagation to a
+common time.
+
+If the receiving code takes relative momentum instead of energy, convert each
+particle exactly using p*c=sqrt(Ek*(Ek+2*m_p*c*c)), with m_p*c*c=938.2720813 MeV
+and p0=808.0614139902982 MeV/c, then form (p-p0)/p0. The linearized parent
+rms sigma_p/p0 is approximately **0.0010674300 (0.106743%)**. This differs from
+sigma_Ek/300 MeV. For exact covariance values and actual sampled statistics,
+use the generated `output/inputs/bucket_match.json` and `initial_checks.json`.
+
+### Integrator used in the validated runs
+
+All three completed 100-turn cases used **Boris**, selected by
+`track.solver_type=1`, with `track.time_step=2e-11` s (0.02 ns). This is verified
+in their saved `output/kv50/config_track.json`, `kv70/config_track.json` and
+`kv90/config_track.json`. In this checkout `solver_type=0` selects RK4; that
+was not the integrator used for the reference results in this README. Keep
+the SC update at every 20 integration steps when matching the numerical setup.
+
 The 16-sector scaling FFAG uses sigmoid fringes, field index 7.630003,
 reference radius 12 m, reference peak field 1.65 T and spiral angle 49.973388
 degrees. Full geometry and meshes are in [`recipes/bmap.json`](recipes/bmap.json).
