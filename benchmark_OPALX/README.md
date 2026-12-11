@@ -28,6 +28,10 @@ historical beam in Fig. 6(a).
 | Records | 25,000 IDs, 101 crossings spanning the first 100 turns |
 
 All particle input columns and units are stated in the generated ASCII header.
+The eight columns are radius [m], radial trajectory angle [rad], vertical
+position [m], vertical trajectory angle [rad], azimuth [rad], kinetic energy
+[MeV], injection time [ns], and global particle ID. The header names `pr` and
+`pz` denote trajectory angles in this input format.
 They describe arrival at the injection azimuth with finite injection times,
 not a simultaneous spatial bunch snapshot. SEO P_r/P is converted with asin
 before adding the transverse trajectory angle. RF covariance matching is a
@@ -133,3 +137,31 @@ explicitly distinguished from replaying the previous frozen inputs.
 All large inputs, raw output, graphs and tables are generated on the computing
 host and remain outside Git history. Full tracking is computationally expensive;
 the parameter set is not silently reduced for a laptop demonstration.
+
+## Completed HPC reproduction (2026-12-11)
+
+Checkout `6c1ead9ce56114527c302cb152a472463fc6166e` generated all numerical
+inputs on the computing host (job 782077). A 200,000-particle, 50-rank short
+test passed (782078), followed by three completed 100-turn runs and trajectory
+analyses (782079_0/1/2), taking 4:56:27, 4:58:12 and 5:00:01 respectively.
+Each case retained 200,000 particles at the final log record and passed checks
+on all 25,000 recorded trajectories with 101 crossings. Saved bunch snapshots
+were finite and complete; sampled local longitudinal SC fields were zero.
+
+The automatically generated footprint comparison (782081) passed all declared
+distribution regression criteria. Across all cases and both planes, the
+largest median change from the earlier reference was 0.000489 and the largest
+p01--p99 quantile change was 0.001348. All points lie inside the common plot
+limits. This is a statistical reproduction using regenerated optics, rather
+than a bitwise replay of the archived trajectories.
+
+| Geometric rms emittance [mm mrad] | PIC Qx | PIC Qz | Initial theory Qx | Initial theory Qz |
+|---|---:|---:|---:|---:|
+| 50 | 2.74594 | 2.31860 | 2.75383 | 2.30443 |
+| 70 | 2.88668 | 2.44648 | 2.89074 | 2.44974 |
+| 90 | 2.96329 | 2.52895 | 2.96680 | 2.53046 |
+
+PIC values use the actual particle minimizing Qx+Qz in the recorded sample,
+with the first-100-turn mean-phase estimator described above. They are not
+independent minima in each plane. Large numerical inputs, tracks and generated
+figures remain on the computing host, outside Git history.
