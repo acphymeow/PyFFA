@@ -7,6 +7,8 @@ INPUTS=ROOT/'output/inputs'
 SEO_MPI_RANKS=int(os.environ.get('OPALX_SEO_RANKS','4'))
 EMITTANCE=int(os.environ.get('OPALX_EMITTANCE','70'))
 TURNS=float(os.environ.get('OPALX_TURNS','100'))
+SOLVER_TYPE=int(os.environ.get('OPALX_SOLVER_TYPE','1'))  # 0: RK4, 1: Boris
+assert SOLVER_TYPE in (0,1)
 SEED=20261207
 MACROPARTICLES=200000
 TOTAL_PROTONS=2.08e13

@@ -1,4 +1,4 @@
-"""Run saved KV-Gaussian particles through the current repository's production Boris chain."""
+"""Run saved KV-Gaussian particles through the production RK4 or Boris chain."""
 import os
 os.environ['MPLBACKEND']='Agg'
 from pathlib import Path
@@ -42,6 +42,7 @@ def main():
         assert not S.CASE.exists(),f'Output already exists: {S.CASE}. Preserve it and choose a new output before rerunning.'
         S.CASE.mkdir(parents=True)
         cfg=json.loads((S.ROOT/'recipes/track.json').read_text())
+        cfg['track']['solver_type']=S.SOLVER_TYPE
         match=json.loads((S.INPUTS/'bucket_match.json').read_text());period=match['reference_period_ns']*1e-9
         cfg['BmapAndSEO']['maps']=str(S.INPUTS/'lattice/FD16')
         cfg['Emap']['maps']=str(S.INPUTS/'rf/FrequencyCurve_Lpaint_1.txt')
@@ -57,6 +58,9 @@ def main():
         core_imports={name:str(Path(module.__file__).resolve().relative_to(S.REPOSITORY)) for name,module in sys.modules.items() if name.startswith('FFAG_') and hasattr(module,'__file__')}
         record=dict(commit=commit,macro_particles=S.MACROPARTICLES,total_protons=S.TOTAL_PROTONS,emittance=S.EMITTANCE,analysis_turns=S.TURNS,mpi_ranks=comm.size,python=sys.version,numpy=np.__version__,scipy=scipy.__version__,numba=numba.__version__,mpi4py=mpi4py.__version__,pyfftw=pyfftw.__version__,MPI=MPI.Get_library_version(),source_hashes={str(p.relative_to(S.REPOSITORY)):hashlib.sha256(p.read_bytes()).hexdigest() for folder in ('src','examples') for p in sorted((S.REPOSITORY/folder).glob('*.py'))},input_manifest_sha256=hashlib.sha256((S.INPUTS/'manifest.json').read_bytes()).hexdigest(),initial_sha256=next(r['sha256'] for r in manifest['files'] if r['path']==f'initial/kv{S.EMITTANCE}_initial.txt'))
         record['core_imports']=core_imports
+        record['solver_type']=S.SOLVER_TYPE
+        record['integrator']=('RK4','Boris')[S.SOLVER_TYPE]
+        record['benchmark_source_hashes']={name:hashlib.sha256((S.ROOT/name).read_bytes()).hexdigest() for name in ('settings.py','run_track.py','analyze_case.py','analysis_methods.py')}
         (S.CASE/'run_record.json').write_text(json.dumps(record,indent=2)+'\n')
         print('BENCHMARK_START',json.dumps(dict(commit=commit,case=S.EMITTANCE,turns=S.TURNS,mpi=comm.size)),flush=True)
     comm.Barrier()
