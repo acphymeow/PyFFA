@@ -1,0 +1,20 @@
+#!/bin/bash
+#SBATCH --job-name=OPALX_KV100
+#SBATCH --partition=APG
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=50
+#SBATCH --exclusive
+#SBATCH --time=12:00:00
+#SBATCH --output=opalx_%j.log
+set -eo pipefail
+# Activate your own Python/MPI environment before sbatch.
+# Edit EMIT for each submission; ordinary run_track.py defaults to70.
+EMIT=70
+export OPALX_EMITTANCE=$EMIT
+export OPALX_TURNS=100
+export OPENBLAS_NUM_THREADS=1
+export OMP_NUM_THREADS=1
+export MPLBACKEND=Agg
+cd "$SLURM_SUBMIT_DIR"
+mpirun -np 50 python run_track.py
+python analyze_case.py
