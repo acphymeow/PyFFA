@@ -149,6 +149,27 @@ in their saved `output/kv50/config_track.json`, `kv70/config_track.json` and
 was not the integrator used for the reference results in this README. Keep
 the SC update at every 20 integration steps when matching the numerical setup.
 
+To add an RK4 comparison, set `SOLVER_TYPE=0` and a separate `OUTPUT_SUBDIR`
+in `settings.py`, or use the batch overrides below. Boris remains the default
+(`SOLVER_TYPE=1`). Reuse the existing inputs so the particle realization is
+identical; keep the same timestep, RF, SC grid and update interval.
+
+```bash
+export OPALX_SOLVER_TYPE=0
+export OPALX_OUTPUT_SUBDIR=rk4_100turn
+# Select 50, 70 or 90 and run both commands with the same environment.
+export OPALX_EMITTANCE=70
+export OPALX_TURNS=100
+mpirun -np 50 python run_track.py
+python analyze_case.py
+```
+
+These commands write `output/rk4_100turn/kv70/`, preserving the Boris results.
+The run record explicitly stores the integrator and benchmark-script hashes.
+The historical validation table below refers to Boris; the additional RK4
+100-turn validation is pending. `compare.py` still reads the default Boris
+case locations; use the new per-case `tunes.csv` files for an RK4/Boris comparison.
+
 The 16-sector scaling FFAG uses sigmoid fringes, field index 7.630003,
 reference radius 12 m, reference peak field 1.65 T and spiral angle 49.973388
 degrees. Full geometry and meshes are in [`recipes/bmap.json`](recipes/bmap.json).
