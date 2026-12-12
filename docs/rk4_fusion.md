@@ -23,7 +23,7 @@
 | 固定 RF | 保留多 gap、包围盒/多边形判定和每 gap 相移 |
 | 螺旋 RF | 保留首个命中 gap、二维插值及 Ez 的 z 因子 |
 | 二次谐波 | 主场与二次谐波分别调相，避免重复乘主 RF 相位 |
-| SC | 读取列 10/11/12，四级内冻结；保留局部 LSC 开关含义 |
+| SC | 读取列 10/11/12，并将两端点历史外推延伸至RK4子步时间；保留局部 LSC 开关含义 |
 
 基础场使用 sector 内相位，OPERA 使用自身表格窗口，误差/kicker 使用全环方位角。不同插值路径原有的截断、外推或置零规则没有统一改写。
 
@@ -35,7 +35,7 @@
 
 RF 求值保留独立的 Numba 编译调用边界：验收发现嵌套强制内联版本的固定 RF 多 gap 结果不一致，因此没有强制将该函数内联。这部分仍在编译内核内运行，不回到 Python。
 
-每步仍查询四级频率和电压。SC 输入、当前步长及粒子状态逐步读取。磁场几何和系数按单次模拟的固定配置准备；更换场对象会重新准备参数，数组内容通过已有引用传入。
+每步仍查询四级频率和电压。SC 输入、当前步长及粒子状态逐步读取。2026-12-12修正：生产RK4循环把最近两次SC求解之间的逐粒子场变化率传给融合内核，在半步和整步继续外推；SC求解频率不变。只有一个有效历史端点时场变化率为零。直接调用单步接口而未提供`sc_slope`时，仍按显式传入的常量场积分。该修正保持既有线性外推精度，不代表整个PIC耦合达到四阶。诊断见`benchmarks/rk4_sc_stage_20261212/README.md`。磁场几何和系数按单次模拟的固定配置准备；更换场对象会重新准备参数，数组内容通过已有引用传入。
 
 返回的增量数组由本次调用独立持有，保存上一时刻增量不会被下一步覆盖。四个整批级增量和整批中间状态数组不再生成。场、RF gap 和末级导数等工作缓冲区继续按原接口更新。
 
@@ -47,14 +47,12 @@ RF 求值保留独立的 Numba 编译调用边界：验收发现嵌套强制内�
 
 ```bash
 source ./SetEnvCmd.sh
-python tools/tool_prepare_rk4_reference.py
 python tools/tool_test_rk4_full.py --implementation reference --output OUTPUT
 python tools/tool_test_rk4_full.py --implementation general --output OUTPUT
 python tools/tool_test_rk4_full.py --implementation fused --output OUTPUT
-python tools/tool_compare_rk4_reference.py --directory OUTPUT --mpi 1
 ```
 
-参考模式使用 `tool_prepare_rk4_reference.py` 从 Git 提交 `ad6a853` 提取的冻结源码。浅克隆需先取得该提交历史；已有参考目录不会覆盖。`--case-index 0..27` 可以独立运行一个配置。`tool_compare_rk4_reference.py` 比较完整数组；生产运行不需要该参考快照。
+参考模式需要开发验收目录中的冻结快照。`--case-index 0..27` 可以独立运行一个配置。验收目录中的 `compare.py` 比较完整数组；生产运行不需要该参考快照。
 
 综合短测另外覆盖真正生成的 M=2 map、螺旋双谐波 RF、SC_type=1、LSC 开/关、延迟注入、既有束损、重启矩阵恢复和输出回调。性能比较使用独立作业、相同初态/SC/FFT 计划、每 rank 一线程，并保留千步日志和全部末态文件。
 
@@ -62,8 +60,4 @@ python tools/tool_compare_rk4_reference.py --directory OUTPUT --mpi 1
 
 最终验收已完成：node115、50 MPI、20万粒子、4000步、相同横向SC及FFTW计划、Enge M=0/RF关闭条件下，通用RK4平均81.9235s，完整融合平均43.6564s，加速1.87655倍。四轮全部粒子末态逐位相同。旧专用原型单次38.5861s；完整版本本次慢约13.14%。计时排除JIT预热，不应推广为所有RF/高阶组合的速度保证。
 
-公开验证摘要与复现入口见 [benchmarks/rk4_full/README.md](../benchmarks/rk4_full/README.md)。完整原始日志、粒子数组和机器路径不纳入 Git。性能数值对应最终源码哈希，不能引用失败中间版或专用原型的数字代替。
-
-## DA / tune 长程回归
-
-2026-12-10 完成 sigmoid/六系数 Enge、M=2、300/600 MeV 的 512 圈时间 RK4 对照，以及旧 main 的 200 圈标准角度 DA 对照。采样存活分类与 DA 网格边界一致，详细 tune 和坐标差异见[长期回归记录](../benchmarks/rk4_longterm/README.md)。长期 SC tune 按用户要求跳过；不将部分运行或历史不同源码的跟踪当作本次长程 SC 验收。
+实现与测试材料见 `benchmarks/rk4_full_20261210/README.md`，本地完整数据在该目录的 `measurements/`；HPC最终验收目录为 `benchmarks/rk4_full_final_20261210/`。性能数值对应最终源码哈希，不能引用早期原型或失败中间版的数字代替。

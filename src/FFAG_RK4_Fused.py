@@ -1,7 +1,8 @@
 """Complete built-in time-domain RK4 using shared single-particle fields.
 
 Python prepares views and four RF settings. Numba advances each particle
-through all stages without batch intermediates. SC stays frozen per step.
+through all stages without batch intermediates. SC follows the supplied
+per-particle field slope at each stage time.
 """
 from collections import namedtuple
 import numpy as np
@@ -12,6 +13,12 @@ from FFAG_Field_Kernels import (
     motion_scalar)
 
 COLUMNS = (0, 1, 2, 3, 4, 5, 9)
+
+
+@njit(inline='always')
+def tuple_sc_advance(field, slope, elapsed):
+    return (field[0]+elapsed*slope[0], field[1]+elapsed*slope[1],
+            field[2]+elapsed*slope[2])
 
 # Named groups hold references, including MPI shared OPERA maps, not copies.
 MagneticData = namedtuple('MagneticData',
@@ -192,23 +199,27 @@ def make_fused_increment(options):
     def advance(state, dt, q, c, rest, magnetic, adders,
                         main_rf, second_rf, has_second, second_voltage, second_phase,
                         rates, voltages, bz, br, bt, ez, er, ef, local_phi,
-                        gap_index, derivative4, increment):
+                        gap_index, derivative4, increment, sc_slope=None):
         for i in prange(len(state)):
             y = (state[i,0], state[i,1], state[i,2], state[i,3], state[i,4], state[i,5], state[i,9])
             sc = (state[i,10], state[i,11], state[i,12])
+            # Continue the per-particle macrostep extrapolation at stage times.
+            slope = (0., 0., 0.) if sc_slope is None else (sc_slope[i,0], sc_slope[i,1], sc_slope[i,2])
+            sc_half = tuple_sc_advance(sc, slope, .5*dt)
+            sc_end = tuple_sc_advance(sc, slope, dt)
             active = state[i,7] == 1.0 and state[i,8] == 1.0
             stale = (derivative4[i,0], derivative4[i,1], derivative4[i,2],
                      derivative4[i,3], derivative4[i,4], derivative4[i,5])
             a = particle_rhs(y, active, stale, sc, q, c, rest, magnetic, adders,
                 main_rf, second_rf, has_second, second_voltage, second_phase,
                 rates[0], voltages[0], (bz[i], br[i], bt[i]), options)
-            b = particle_rhs(intermediate(y, a[0], dt, .5), active, stale, sc,
+            b = particle_rhs(intermediate(y, a[0], dt, .5), active, stale, sc_half,
                 q, c, rest, magnetic, adders, main_rf, second_rf, has_second,
                 second_voltage, second_phase, rates[1], voltages[1], a[1], options)
-            cc = particle_rhs(intermediate(y, b[0], dt, .5), active, stale, sc,
+            cc = particle_rhs(intermediate(y, b[0], dt, .5), active, stale, sc_half,
                 q, c, rest, magnetic, adders, main_rf, second_rf, has_second,
                 second_voltage, second_phase, rates[2], voltages[2], b[1], options)
-            d = particle_rhs(intermediate(y, cc[0], dt, 1.), active, stale, sc,
+            d = particle_rhs(intermediate(y, cc[0], dt, 1.), active, stale, sc_end,
                 q, c, rest, magnetic, adders, main_rf, second_rf, has_second,
                 second_voltage, second_phase, rates[3], voltages[3], cc[1], options)
             for j in range(7):
@@ -223,7 +234,7 @@ def make_fused_increment(options):
 
 def rk4_step_fused(self, func, t, state, dt, gp, bz, br, bt,
                    ez, er, ef, phi_mod, gap_index, dxdt,
-                   survived_local, lost_local):
+                   survived_local, lost_local, sc_slope=None):
     bmap, emap, harmonics, kickers = gp.Bmap, gp.Emap, gp.BHarmonics, gp.BumpKickers
     second = emap.second_harmonic
     key = (bmap, emap, harmonics, kickers, bmap.field_type, bmap.max_order,
@@ -257,5 +268,5 @@ def rk4_step_fused(self, func, t, state, dt, gp, bz, br, bt,
     self._rk4_advance(state, dt, gp.q, gp.c, gp.E0, self._rk4_magnetic,
         self._rk4_adders, self._rk4_main_rf, self._rk4_second_rf,
         second is not None, second_voltage, second_phase, rates, voltages,
-        bz, br, bt, ez, er, ef, phi_mod, gap_index, dxdt, increment)
+        bz, br, bt, ez, er, ef, phi_mod, gap_index, dxdt, increment, sc_slope)
     return increment, bz, br, bt

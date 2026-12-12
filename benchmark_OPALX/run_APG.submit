@@ -8,13 +8,13 @@
 #SBATCH --output=opalx_%j.log
 set -eo pipefail
 # Activate your own Python/MPI environment before sbatch.
-# Edit EMIT for each submission; ordinary run_track.py defaults to70.
+# Generate config_track_50/70/90.json first; select one case here.
 EMIT=70
-export OPALX_EMITTANCE=$EMIT
-export OPALX_TURNS=100
 export OPENBLAS_NUM_THREADS=1
 export OMP_NUM_THREADS=1
+export NUMBA_NUM_THREADS=1
 export MPLBACKEND=Agg
 cd "$SLURM_SUBMIT_DIR"
-mpirun -np 50 python run_track.py
-python analyze_case.py
+export PYTHONPATH="$PWD/../src:$PWD/../examples"
+mpirun -np 50 python main_track.py -j config_track_${EMIT}.json
+# After all three cases finish, run once: python main_analysis.py

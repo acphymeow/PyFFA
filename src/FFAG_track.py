@@ -85,20 +85,29 @@ class FFAG_RungeKutta:
     # @profile
     def rk4_step_malloc(self, func, t, r, h, GlobalParameters,
                         Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt,
-                        SurvivedNum_Local, LostNum_Local,):
+                        SurvivedNum_Local, LostNum_Local, sc_slope=None):
 
         # 内置多粒子时间RHS使用完整融合内核；自定义RHS保留通用RK4。
         if func is FunctionForAccelerationBunch_dt:
             return rk4_step_fused(self, func, t, r, h, GlobalParameters,
                                   Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect,
                                   malloc_RFGap_index, dxdt,
-                                  SurvivedNum_Local, LostNum_Local)
+                                  SurvivedNum_Local, LostNum_Local, sc_slope)
 
         k1_temp, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep = func(t, r, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)
         k1 = h * k1_temp
-        k2 = h * func(t + 0.5 * h, r + 0.5 * k1, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
-        k3 = h * func(t + 0.5 * h, r + 0.5 * k2, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
-        k4 = h * func(t + h, r + k3, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
+        stage = r + 0.5*k1
+        if sc_slope is not None:
+            stage[:,10:13] += .5*h*sc_slope
+        k2 = h * func(t + 0.5*h, stage, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
+        stage = r + 0.5*k2
+        if sc_slope is not None:
+            stage[:,10:13] += .5*h*sc_slope
+        k3 = h * func(t + 0.5*h, stage, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
+        stage = r + k3
+        if sc_slope is not None:
+            stage[:,10:13] += h*sc_slope
+        k4 = h * func(t + h, stage, GlobalParameters, Bz0, Br, Bfi, E_z, E_r, E_fi, fi_vect, malloc_RFGap_index, dxdt)[0]
 
         return (k1 + 2 * k2 + 2 * k3 + k4) / 6, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep
 
@@ -136,6 +145,8 @@ class FFAG_RungeKutta:
                                   direction='FFTW_BACKWARD',
                                   threads=1, flags=('FFTW_MEASURE',))
 
+        # Field derivatives follow each particle, including frame rotation.
+        sc_stage_slope = np.zeros((BunchObj.LocalBunch.shape[0], 3))
         # start tracking
         while steps_i < max_stepsN:
 
@@ -251,6 +262,15 @@ class FFAG_RungeKutta:
                 BunchObj.LocalBunch[pre_mask, 11] = BunchObj.Malloc_SC_Ez_p[pre_mask]
                 BunchObj.LocalBunch[pre_mask, 12] = BunchObj.Malloc_SC_Ef_p[pre_mask]
                 
+                # Extend the same field history to RK4 substep times. Startup
+                # and newly injected particles have no two-endpoint slope.
+                if steps_i % SC_step == 0:
+                    sc_stage_slope.fill(0.)
+                    if enable_SC and SC_type in (1, 2) and steps_i >= SC_step:
+                        interval = SC_step * step_t
+                        sc_stage_slope[both_mask,0] = (BunchObj.Malloc_SC_Ex_Pre[both_mask] - BunchObj.Malloc_SC_Ex_Pre_Pre[both_mask]) / interval
+                        sc_stage_slope[both_mask,1] = (BunchObj.Malloc_SC_Ez_Pre[both_mask] - BunchObj.Malloc_SC_Ez_Pre_Pre[both_mask]) / interval
+                        sc_stage_slope[both_mask,2] = (BunchObj.Malloc_SC_Ef_Pre[both_mask] - BunchObj.Malloc_SC_Ef_Pre_Pre[both_mask]) / interval
                 # the integration over the step
                 dr_step, Bz_ThisStep, Br_ThisStep, Bfi_ThisStep = self.rk4_step_malloc(func, t_PreStep,
                                                                                        BunchObj.LocalBunch,
@@ -258,7 +278,8 @@ class FFAG_RungeKutta:
                                                                                        BunchObj.Malloc_Bz_interp, BunchObj.Malloc_Br_interp, BunchObj.Malloc_Bf_interp,
                                                                                        BunchObj.Malloc_Ez_interp, BunchObj.Malloc_Er_interp, BunchObj.Malloc_Ef_interp,
                                                                                        BunchObj.Malloc_mod_fi, BunchObj.Malloc_RF_shift, BunchObj.Malloc_RK_dxdt,
-                                                                                       BunchObj.SurvivedNum_Local, BunchObj.LostNum_Local)
+                                                                                       BunchObj.SurvivedNum_Local, BunchObj.LostNum_Local,
+                                                                                       sc_slope=sc_stage_slope)
 
                 # the post step
                 RK4_Post_Step_njit(BunchObj.LocalBunch, dr_step)

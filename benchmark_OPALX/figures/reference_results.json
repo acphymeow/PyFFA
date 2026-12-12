@@ -1,0 +1,21 @@
+{
+  "figure": "tune_footprint.png",
+  "title": "PyFFA KV-Gaussian benchmark",
+  "dataset": "Archived PyFFA reference benchmark",
+  "source_integrator": "Boris",
+  "source_checkout": "/dg_hpc/APG/zhoukai/Benchmark_OPALX/PyFFA_github",
+  "source_files": {
+    "50": "benchmark_OPALX/output/kv50/tunes.csv",
+    "70": "benchmark_OPALX/output/kv70/tunes.csv",
+    "90": "benchmark_OPALX/output/kv90/tunes.csv"
+  },
+  "macroparticles_per_case": 200000,
+  "recorded_particles_per_case": 25000,
+  "analysis_turns": 100,
+  "tune_method": "Mean phase advance in bare-Twiss normalized coordinates",
+  "PIC_marker": "One particle minimizing Qx+Qz",
+  "theory": "Initial peak-line-density first-order KV estimate",
+  "processing": "Processed on HPC; only the rendered image was retrieved locally",
+  "default_launch_integrator": "RK4",
+  "note": "This figure records the archived reference dataset, not the completion status of another tracking run."
+}
